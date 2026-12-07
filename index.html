@@ -1178,13 +1178,13 @@ svg.cfg .tagg[data-fk]{pointer-events:auto;cursor:pointer}
 .nodims .tagg,.nodims .dimt,.nodims .tagbg,.nodims .tagtx{display:none}
 .emlg{white-space:nowrap;margin-left:8px}.emlg i{display:inline-block;width:12px;height:9px;border:1.4px dashed var(--bad);vertical-align:-1px;margin-right:4px}
 .dprog input[type=range]{height:40px;margin:-8px 0}
-.dprog input[type=range]::-webkit-slider-thumb{width:34px;height:34px;margin-top:-15px;background:linear-gradient(var(--ink),var(--ink)) center/9px 14px no-repeat transparent}
-.dprog input[type=range]::-moz-range-thumb{width:34px;height:34px;background:linear-gradient(var(--ink),var(--ink)) center/9px 14px no-repeat transparent}
+/* v3.28: the usual thumb, running end to end; the whole (taller, invisible) strip catches the finger */
+.dprog input[type=range]{touch-action:none;cursor:pointer}
 #progov{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(255,255,255,.92);color:var(--ink)}
 :root[data-theme="dark"] #progov{background:rgba(0,0,0,.9)}
 #progov.on{display:flex}#progov .pct{font-size:34px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}#progov .ptl{font-size:13px;margin-top:6px;color:var(--muted);text-align:center;padding:0 24px}
-#progov .pbar2{width:220px;height:4px;background:var(--soft);margin-top:14px;position:relative}#progov .pbar2 i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
-.catopt{flex-direction:column;gap:2px;min-height:58px}.catopt small{font-size:11px;opacity:.8;letter-spacing:0}
+#progov .pbar2{width:220px;height:4px;background:var(--soft);margin-top:14px;position:relative}#progov .pbar2 i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
+.catopt{flex-direction:column;gap:2px;min-height:58px}.catopt small{font-size:10.5px;opacity:.8;letter-spacing:0}.catopt .nowrap{white-space:nowrap}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -3291,7 +3291,7 @@ const Constr = (() => {
 })();
 
 /* ===== Core: utils, storage, state, icons ===== */
-const APP_VERSION = '3.25', APP_RELEASE = '07.12.2026';
+const APP_VERSION = '3.31', APP_RELEASE = '07.12.2026';
 const I18N = { en: { 'piece saved': 'saved', 'PIECE SAVED': 'SAVED', 'piece updated': 'updated', 'CO2 SAVED': 'SAVED' } }; // fr, es in i18n.js
 const t = s => (I18N[S.settings.lang] || {})[s] || s;
 const $ = (s, r = document) => r.querySelector(s);
@@ -3791,6 +3791,18 @@ Object.assign(I18N.es, {"simplified outline, grey fill, ID": "contorno simplific
 // v3.25
 Object.assign(I18N.fr, {"Mūro is installed.": "Mūro est installé.", "INSTALL THE APP": "INSTALLER L’APP", "To install Mūro on your phone, open it from its web address (go.epfl.ch/muro) and add it to the home screen; it then works offline.": "Pour installer Mūro sur votre téléphone, ouvrez-le depuis son adresse web (go.epfl.ch/muro) et ajoutez-le à l’écran d’accueil ; il fonctionne alors hors ligne."});
 Object.assign(I18N.es, {"Mūro is installed.": "Mūro está instalado.", "INSTALL THE APP": "INSTALAR LA APP", "To install Mūro on your phone, open it from its web address (go.epfl.ch/muro) and add it to the home screen; it then works offline.": "Para instalar Mūro en su teléfono, ábralo desde su dirección web (go.epfl.ch/muro) y añádalo a la pantalla de inicio; luego funciona sin conexión."});
+// v3.26
+Object.assign(I18N.fr, {"CATALOG (DRAWINGS)": "CATALOGUE (DESSINS)", "the usual catalog: drawings from the photos": "le catalogue habituel : dessins tirés des photos", "SIMPLIFIED SHAPES": "FORMES SIMPLIFIÉES"});
+Object.assign(I18N.es, {"CATALOG (DRAWINGS)": "CATÁLOGO (DIBUJOS)", "the usual catalog: drawings from the photos": "el catálogo habitual: dibujos a partir de las fotos", "SIMPLIFIED SHAPES": "FORMAS SIMPLIFICADAS"});
+// v3.29
+Object.assign(I18N.fr, {"Use the app": "Utiliser l’app", "simplified outline, light stipple, ID": "contour simplifié, pointillé léger, identifiant"});
+Object.assign(I18N.es, {"Use the app": "Usar la app", "simplified outline, light stipple, ID": "contorno simplificado, punteado ligero, identificador"});
+// v3.30
+Object.assign(I18N.fr, {"approx.": "env.", "SIMPLE": "SIMPLE", "DETAILED": "DÉTAILLÉ", "more textured and precise outlines, drawn from the photos": "contours plus texturés et précis, dessinés d’après les photos", "Choose the drawing details for each piece.": "Choisissez le niveau de détail du dessin de chaque pièce."});
+Object.assign(I18N.es, {"approx.": "aprox.", "SIMPLE": "SIMPLE", "DETAILED": "DETALLADO", "more textured and precise outlines, drawn from the photos": "contornos más texturizados y precisos, dibujados a partir de las fotos", "Choose the drawing details for each piece.": "Elija el nivel de detalle del dibujo de cada pieza."});
+// v3.31
+Object.assign(I18N.fr, {"more precise outlines, drawn from photos": "contours plus précis, d’après photos"});
+Object.assign(I18N.es, {"more precise outlines, drawn from photos": "contornos más precisos, según fotos"});
 // v3.21
 Object.assign(I18N.fr, {"Sling": "Élinguez", "with slings": "avec des élingues", "LIFTING INSERTS": "ANCRES DE LEVAGE", "SLINGS": "ÉLINGUES", "Slings around the piece: no lifting insert.": "Élingues autour de la pièce : pas d’ancre de levage.", "slings, no lifting inserts": "élingues, sans ancres de levage"});
 Object.assign(I18N.es, {"Sling": "Eslingue", "with slings": "con eslingas", "LIFTING INSERTS": "ANCLAJES DE IZADO", "SLINGS": "ESLINGAS", "Slings around the piece: no lifting insert.": "Eslingas alrededor de la pieza: sin anclaje de izado.", "slings, no lifting inserts": "eslingas, sin anclajes de izado"});
@@ -4614,7 +4626,7 @@ async function drawGeo(p) {
   if (!c || c.bk !== bk) { const src = await drawSource(p); if (!src) return null; await nextFrame(); c = { bk, B: RD.prepare(src, { poly: p.poly, paper: drawPaper(p), marker: p.cropMm && MARKERS[p.size] ? { c: [-p.cropMm[0], -p.cropMm[1]], s: MARKERS[p.size].sizeMm / 2 } : null }) }; }
   DRW.delete(p.id); DRW.set(p.id, c); while (DRW.size > 4) DRW.delete(DRW.keys().next().value);
   const ed = (p.drawSt || {}).edits || null, mk = JSON.stringify([DRAW_DETECT.map(k => e[k]), ed]);
-  if (c.mk !== mk) { c.D = RD.traceDrawing(c.B, e, ed); c.mk = mk; }
+  if (c.mk !== mk) { await nextFrame(); c.D = RD.traceDrawing(c.B, e, ed); c.mk = mk; await nextFrame(); }
   return c.D;
 }
 function drawForget(id) { DRW.delete(id); for (const k of [...GEOC.keys()]) if (k.startsWith(id + '|')) GEOC.delete(k); HD.cache.delete(id); HD.jobs = HD.jobs.filter(j => j.pid !== id); DB.del('images', 'hd-' + id); }
@@ -4623,11 +4635,17 @@ function drawForget(id) { DRW.delete(id); for (const k of [...GEOC.keys()]) if (
 const GEOC = new Map();
 const geoKey = (p, e) => p.id + '|' + JSON.stringify([p.hd || null, p.cropMm || null, p.poly, p.ppm, p.size, (p.drawSt || {}).edits || null, e]);
 // v3.25: geometry of a simple drawing: the simplified outline only, no tracing of the photo (fast, works without photo)
-const simpleGeo = p => { const c = G.centroid(p.poly); return { outline: p.poly.slice(), joint: [], dots: [], marks: [], label: c }; };
+const simpleGeo = (p, e) => { // v3.29: the simplified outline, its joint offset, and a quick radial stipple (denser towards the edges)
+  const P = p.poly, c = G.centroid(P), jr = e && e.jointReal ? e.jointReal : (S.settings.marginMm || 20) / 2, joint = offsetPoly(P, jr), dots = [];
+  if (e && e.dotsOn !== false) { const sc = e.scale || 20, sp = 0.75 * sc, b = G.bbox(P), dE = q => { let m = 1e9; for (let j = 0; j < P.length; j++) m = Math.min(m, segDist(q, P[j], P[(j + 1) % P.length])); return m; };
+    let dMax = 1; const cand = [];
+    for (let y = b.y0 + sp / 2, r = 0; y < b.y1; y += sp * 0.866, r++) for (let x = b.x0 + (r % 2 ? sp / 2 : 0); x < b.x1; x += sp) { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, hj = h - Math.floor(h), q = [x + (hj - 0.5) * sp * 0.5, y + ((h * 7) % 1 - 0.5) * sp * 0.5]; if (!pointInPoly(q, P)) continue; const d = dE(q); dMax = Math.max(dMax, d); cand.push([q, d, (h * 13) % 1]); }
+    for (const [q, d, u] of cand) { const r = 1 - d / dMax; if (Math.abs(u) < 0.08 + 0.9 * r * r) dots.push(q); } }
+  return { outline: P.slice(), joint, dots, marks: [], label: c };
+};
 async function drawVec(p, e) {
-  if (e && e.simple) return simpleGeo(p);
   const k = geoKey(p, e); if (GEOC.has(k)) return GEOC.get(k);
-  const D = await drawGeo(p), geo = D && D.contour.length ? RD.compute(D, e) : null;
+  const D = await drawGeo(p); if (D && D.contour.length) await nextFrame(); const geo = D && D.contour.length ? RD.compute(D, e) : null;
   if (D) { GEOC.set(k, geo); if (GEOC.size > 600) GEOC.delete(GEOC.keys().next().value); }
   return geo;
 }
@@ -4830,9 +4848,13 @@ const pdfPoly = (doc, P, ox, oy, closed, style = 'S') => { if (P.length < 2) ret
 // a laid-out drawing (paper mm) on the page at ox/oy: stipple, edge lines, outline, dotted joint, label
 function pdfDrawing(doc, T, e, ox, oy, label) {
   const k = doc.internal.scaleFactor, PHk = doc.internal.pageSize.getHeight() * k;
-  if (e.simple && T.ctrl && T.ctrl.length > 2) { // v3.24: simple catalog: the simplified outline, plain grey
-    const P = T.ctrl.map(([x, y]) => [ox + x, oy + y]); doc.setFillColor(200, 200, 200); doc.lines(P.slice(1).map((q, i) => [q[0] - P[i][0], q[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'F', true);
-    if (label && e.labelOn) { doc.setFont('JBM', 'normal'); doc.setFontSize(e.labelPt); doc.setTextColor(0); const c = G.centroid(T.ctrl); doc.text(label, ox + c[0], oy + c[1] + e.labelPt * PTMM * 0.35, { align: 'center' }); }
+  if (e.simple && T.outline && T.outline.length > 2) { // simplified shapes: radial stipple, the straight outline at the drawing's stroke, the dashed joint
+    if (T.dots.length) { doc.setDrawColor(0); doc.setLineWidth(e.dotR * 2); doc.setLineCap('round'); let buf = []; for (const [x0, y0] of T.dots) { const x = (ox + x0) * k, y = PHk - (oy + y0) * k; buf.push(`${x.toFixed(2)} ${y.toFixed(2)} m ${(x + 0.02).toFixed(2)} ${y.toFixed(2)} l`); } if (buf.length) doc.internal.write(buf.join('\n') + '\nS'); doc.setLineCap('butt'); }
+    const P = T.outline.map(([x, y]) => [ox + x, oy + y]), seg = Q => Q.slice(1).map((q, i) => [q[0] - Q[i][0], q[1] - Q[i][1]]);
+    doc.setDrawColor(0); doc.setLineJoin('round'); doc.setLineWidth(e.outlineW * PTMM); doc.lines(seg(P), P[0][0], P[0][1], [1, 1], 'S', true);
+    if (T.joint.length > 2 && e.jointOn !== false) { const J = T.joint.map(([x, y]) => [ox + x, oy + y]), dw = e.jointDot * PTMM; doc.setLineWidth(dw); doc.setLineCap('round'); doc.setLineDashPattern([0, dw * 2.2], 0); doc.lines(seg(J), J[0][0], J[0][1], [1, 1], 'S', true); doc.setLineDashPattern([], 0); doc.setLineCap('butt'); }
+    doc.setLineJoin('miter');
+    if (label && e.labelOn) { doc.setFont('JBM', 'normal'); doc.setFontSize(e.labelPt); doc.setTextColor(0); const c = G.centroid(T.outline); doc.text(label, ox + c[0], oy + c[1] + e.labelPt * PTMM * 0.35, { align: 'center' }); }
     return; }
   doc.setDrawColor(0); doc.setFillColor(0);
   if (T.dots.length) { // round-capped zero-length strokes: compact vector dots
@@ -4896,7 +4918,7 @@ const pointInPoly = (q, P) => { let c = false; for (let i = 0, j = P.length - 1;
 const segDist = (q, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, s = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2, 0, 1); return Math.hypot(q[0] - a[0] - s * dx, q[1] - a[1] - s * dy); };
 // everything drawn on a piece page at scale 1:N (paper mm, orientation of the plate)
 async function pageGeom(p, e0, rotSet, N, dots) {
-  const ePg = { ...e0, scale: N, labelOn: false, dotsOn: !!(dots && e0.dotsOn) }, geo = { ...(await drawVec(p, ePg)), ctrl: p.poly }, o = RD.orient(geo, ePg, rotSet), { T, rw, rh, jb } = o;
+  const ePg = { ...e0, scale: N, labelOn: false, dotsOn: !!(dots && e0.dotsOn) }, geo = { ...(e0.simple ? simpleGeo(p, ePg) : await drawVec(p, ePg)), ctrl: p.poly }, o = RD.orient(geo, ePg, rotSet), { T, rw, rh, jb } = o;
   const ctrl = T.ctrl, rArc = 3.5; let dev = 0;
   for (const q of (T.joint.length ? T.joint : T.outline)) if (!pointInPoly(q, ctrl)) { let m = 1e9; for (let j = 0; j < ctrl.length; j++) m = Math.min(m, segDist(q, ctrl[j], ctrl[(j + 1) % ctrl.length])); dev = Math.max(dev, m); }
   // the simplified outline is drawn pushed outwards by a round real distance, clear of the detailed outline, the dotted line and the angle arcs
@@ -5024,7 +5046,7 @@ function pdfPiecePage(doc, it, ctx) {
     const lead = (q, dir, text, sub) => { const [ax, ay] = X(q), dy = ay - yl, ex = ax + dir * Math.max(0, dy), sx = ex + dir * 5; doc.setDrawColor(0); doc.setLineWidth(0.18); doc.line(ax, ay, ex, yl); doc.line(ex, yl, sx, yl); doc.circle(ax, ay, 0.45, 'F');
       doc.setFont('JBM', 'normal'); doc.setFontSize(6.5); const w = Math.max(doc.getTextWidth(text), sub ? (doc.setFontSize(5.5), doc.getTextWidth(sub)) : 0); let x = dir > 0 ? sx + 0.6 : sx - 0.6 - w; x = clamp(x, L0, R0 - w); label(text, x, yl + 0.8); if (sub) label(sub, x, yl + 3.4, 5.5); };
     const qd = pick(T.outline, q => q[0] < rw * 0.4) || pick(T.outline, () => true), qs = pick(ctrlO, q => q[0] > rw * 0.6) || pick(ctrlO, () => true);
-    lead(qd, -1, t('detailed outline')); lead(qs, 1, t('simplified outline, used for the stacking design'), `${t('drawn')} ${g.dReal} mm ${t('further out for legibility: not to scale')}`); }
+    if (!it.e.simple) lead(qd, -1, t('detailed outline')); lead(qs, 1, t('simplified outline, used for the stacking design'), `${t('drawn')} ${g.dReal} mm ${t('further out for legibility: not to scale')}`); }
   // the stone itself stays free of the callouts below
   { const b = RD.bboxOf(T.outline); placed.push({ x0: ox + b.x0, x1: ox + b.x1, y0: oy + b.y0, y1: oy + b.y1 }); }
   // main axis, with its angle: on the axis outside the stone
@@ -5059,7 +5081,7 @@ function pdfPiecePage(doc, it, ctx) {
     [t('Thickness'), th ? `${thkCm(th)} cm` : '—'], [t('Thickness range'), it.range || '—'], [t('Weight (est.)'), w ? `${Math.round(w)} kg` : '—'], [t('Face A'), face(p.faceA)], [t('Face B'), face(p.faceB)], [t('Status'), pieceStatus(p)], [t('Scanned'), fmtDate(p.photoTime || p.created)]], 72, 136, 214.5, 4.62, 6.5);
 }
 async function catalogPDF(ids, mode = 'detailed') {
-  if (S.ui.exporting) return; const t0 = performance.now(), simple = mode === 'simple', eff = p => simple ? { ...drawEff(p), dotsOn: false, marksOn: false, jointOn: false, simple: true } : drawEff(p);
+  if (S.ui.exporting) return; const t0 = performance.now(), simple = mode === 'simple'; // v3.26: simple = the simplified outlines, untextured, no photo tracing
   if (!window.jspdf) return toast(t('PDF library not loaded yet. Check your connection and try again.'));
   S.ui.exporting = true;
   try {
@@ -5069,13 +5091,14 @@ async function catalogPDF(ids, mode = 'detailed') {
     const maxD = Math.max(1, ...ps.map(diam)), Nov = STD_SCALES.find(n => n >= gen.scale && maxD / n <= 150) || Math.ceil(maxD / 150);
     const items = []; let i = 0, miss = 0;
     for (const p of ps) {
-      progOv(`${t('Catalog')} · ${t('drawing')} ${++i}/${ps.length}`, (i - 1) / ps.length * 0.86); await nextFrame();
-      const e = eff(p), rotSet = !!(p.drawSt && (p.drawSt.rot || p.drawSt.mirror)); let geoOv = null; // the orientation set in the drawing window try { geoOv = await drawVec(p, { ...e, scale: Nov }); } catch (err) { console.warn(err); }
-      if (!geoOv) { miss++; continue; } if (simple) geoOv = { ...geoOv, ctrl: p.poly };
+      const msP = ({ simple: 60, detailed: 2200, ...(S.settings.catMs || {}) })[mode] * 0.86, step = 0.86 / ps.length, f0 = i * step; progOv(`${t('Catalog')} · ${t('drawing')} ${++i}/${ps.length}`, f0, { next: f0 + step, ms: msP }); await nextFrame();
+      const e = simple ? { ...drawEff(p), dotsOn: true, marksOn: false, simple: true } : drawEff(p), rotSet = !!(p.drawSt && p.drawSt.rot); let geoOv = null;
+      if (simple) geoOv = p.poly && p.poly.length > 2 ? { ...simpleGeo(p, { ...e, scale: Nov, dotsOn: true }), ctrl: p.poly } : null; else try { geoOv = await drawVec(p, { ...e, scale: Nov }); } catch (err) { console.warn(err); }
+      if (!geoOv) { miss++; continue; }
       const o1 = RD.orient(geoOv, { ...e, scale: Nov }, rotSet), realW = o1.rw * Nov, realH = o1.rh * Nov;
       // largest standard scale at which the stone and all its annotations fit the drawing band
       let Np = STD_SCALES[STD_SCALES.length - 1];
-      for (const n of [...(STD_SCALES.includes(e.scale) ? [e.scale] : []), ...STD_SCALES.filter(n2 => n2 > (STD_SCALES.includes(e.scale) ? e.scale : 0))]) { /* the drawing window's scale when it fits */ if (realW / n > 170 || realH / n > 150) continue; const gg = await pageGeom(p, e, rotSet, n, false); if (gg.ext.w <= 180 && gg.ext.h <= 166) { Np = n; break; } }
+      for (const n of STD_SCALES) { if (realW / n > 170 || realH / n > 150) continue; const gg = await pageGeom(p, e, rotSet, n, false); if (gg.ext.w <= 180 && gg.ext.h <= 166) { Np = n; break; } }
       const pg = await pageGeom(p, e, rotSet, Np, true);
       items.push({ p, e: { ...e, scale: Nov }, rotSet, geoOv, pg, Np, areaM2: Math.abs(RD.polyArea(pg.real)) / 1e6, perM: perimeter(pg.real) / 1000 });
     }
@@ -5091,7 +5114,7 @@ async function catalogPDF(ids, mode = 'detailed') {
     // ---- cover: title, key figures, then the plate of all pieces (continues over the next pages) ----
     const tot = items.reduce((a, it) => a + it.areaM2, 0), ths = items.map(it => it.p.thickness).filter(v => v > 0), kg = it => it.p.thickness ? it.areaM2 * it.p.thickness / 1000 * S.settings.density : 0, totKg = items.reduce((a, it) => a + kg(it), 0);
     const dates = items.map(it => it.p.photoTime || it.p.created).filter(Boolean).sort((a, b) => a - b), classes = markerSizes().map(s => [s, items.filter(it => it.p.size === s).length]).filter(c => c[1]);
-    pdfText(doc, 'Mūro', L0, 20, { b: true, fs: 12 }); pdfText(doc, `v${APP_VERSION} · go.epfl.ch/muro`, L0 + 13, 20, { fs: 7, c: 110 }); doc.link(L0 + 13, 17, 45, 4, { url: 'https://go.epfl.ch/muro' }); pdfQR(doc, L0, 255, 18); pdfText(doc, t('Use the app: go.epfl.ch/muro'), L0 + 21, 265, { fs: 7, c: 90 }); pdfText(doc, fmtDate(Date.now()), R0, 20, { fs: 8, c: 90, opt: { align: 'right' } });
+    pdfText(doc, 'Mūro', L0, 20, { b: true, fs: 12 }); pdfText(doc, `v${APP_VERSION} · ${fmtDate(Date.now())}`, L0 + 13, 20, { fs: 7, c: 110 }); pdfQRBlock(doc, (s2, x2, y2, o2 = {}) => pdfText(doc, s2, x2, y2, { fs: o2.fs, b: o2.b, c: o2.c, opt: o2.opt }), R0, 11, t('Rubble catalog'));
     pdfText(doc, t('Rubble catalog'), L0, 42, { b: true, fs: 28 }); pdfText(doc, stock, L0, 52, { fs: 13 });
     leaders([[t('Pieces'), String(items.length)], [t('Total surface'), `${fmt2(tot)} m²`], [t('Thickness'), ths.length ? `${Math.round(Math.min(...ths))}–${Math.round(Math.max(...ths))} mm` : '—'],
       [t('Weight (est.)'), totKg ? (totKg >= 1000 ? `${fmt1(totKg / 1000)} t` : `${Math.round(totKg)} kg`) : '—'], [t('Size classes'), classes.map(c => `${c[0]} ${c[1]}`).join(' · ')],
@@ -5122,7 +5145,7 @@ async function catalogPDF(ids, mode = 'detailed') {
     const n = doc.getNumberOfPages();
     for (let j = 2; j <= n; j++) { doc.setPage(j); pdfText(doc, `Mūro v${APP_VERSION} · ${t('Rubble catalog')} · ${stock} · go.epfl.ch/muro`, L0, 288, { fs: 6.5, c: 120 }); pdfText(doc, `${j}/${n}`, R0, 288, { fs: 6.5, c: 120, opt: { align: 'right' } }); }
     progOv(t('Catalog') + ' · ' + t('saving…'), 0.99); await nextFrame();
-    { const per = (performance.now() - t0) / Math.max(1, ps.length), ms = { simple: 60, detailed: 2200, ...(S.settings.catMs || {}) }; ms[mode] = Math.round(per); S.settings.catMs = ms; saveSettings(); } // the next estimate from this run
+    { const per = (performance.now() - t0) / Math.max(1, ps.length), ms = { simple: 60, detailed: 2200, ...(S.settings.catMs || {}) }; ms[mode] = Math.round(per); S.settings.catMs = ms; saveSettings(); }
     await saveFile(`${RD.sid(stock)}_catalog.pdf`, doc.output('blob'));
     toast(`${t('Catalog')} · ${items.length} ${t('pieces')}${miss ? ` · ${miss} ${t('without photo, skipped')}` : ''}`, 3500);
   } catch (err) { console.error(err); toast(t('The catalog could not be made: ') + err.message, 5000); }
@@ -8211,7 +8234,7 @@ async function reportPDF0(pr) {
   const txt = (s, x, yy, o = {}) => { doc.setFont('JBM', o.b ? 'bold' : 'normal'); doc.setFontSize(o.fs || 9); doc.setTextColor(o.c || 0); doc.text(Array.isArray(s) ? s : String(s), x, yy, o.opt || {}); };
   const hr = yy => { doc.setDrawColor(0); doc.setLineWidth(0.3); doc.line(L, yy, R, yy); };
   const footer = () => { const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); const fw = doc.internal.pageSize.getWidth(), fh = doc.internal.pageSize.getHeight(); txt(`Mūro v${APP_VERSION} · ${pr.name} · ${fmtDate(Date.now())} · go.epfl.ch/muro`, L, fh - 9, { fs: 7, c: 120 }); txt(`${i}/${n}`, fw - 15, fh - 9, { fs: 7, c: 120, opt: { align: 'right' } }); } };
-  txt('Mūro', L, y, { b: true, fs: 22 }); txt(`v${APP_VERSION}`, L + 24, y, { fs: 9, c: 110 }); txt(t('Use the app: go.epfl.ch/muro'), L + 24, y + 4, { fs: 7, c: 110 }); doc.link(L + 24, y + 1, 50, 4, { url: 'https://go.epfl.ch/muro' }); pdfQR(doc, R - 62, y - 9.5, 12); txt(t('Construction report'), R, y, { fs: 10, opt: { align: 'right' } }); y += 9; hr(y); y += 8;
+  txt('Mūro', L, y, { b: true, fs: 22 }); txt(`v${APP_VERSION}`, L + 24, y, { fs: 9, c: 110 }); pdfQRBlock(doc, txt, R, y - 9.6, t('Construction report')); y += 9; hr(y); y += 8;
   txt(pr.name, L, y, { b: true, fs: 14 }); y += 7;
   const info = [[t('Location'), (S.locations[pr.locationId] || {}).name || '—'], [t('Fabrication'), pr.fabrication === 'insitu' ? t('In situ, climbing formwork') : t('Prefabrication, tilting table')],
   [t('Created'), fmtDateTime(pr.created)], [t('Completed'), pr.status === 'done' ? fmtDateTime(pr.completedAt) : t('In progress')],
@@ -8354,14 +8377,21 @@ function rebarLoops(pr) { if (pr.fabrication !== 'prefab') return []; const f = 
   return [{ P: wallOutline(pr, cv, { bottomInset: bot, skipNotches: true }), dia: f.rebarDiaMm }, ...holeLoops(pr, cv).map(P => ({ P, dia: f.rebarDiaMm }))]; }
 // v3.25: QR code of go.epfl.ch/muro (25 × 25 modules), drawn as squares
 const MURO_QR = '1111111001111010001111111100000101000100010100000110111010101110000010111011011101010111110101011101101110100011110010101110110000010011111100010000011111111010101010101111111000000001101101110000000010000010101101100110011101100110110100111100111110001100101010101101011101111110100100110101101010010110011110001000111100001110100001000001110010001010110110000110110101110111011000110010001000101101100011110011011111111010000000000101010101000100001111111001110010101010001100000100100100110001001010111010011011111111101111011101001100110111000011101110100011111100000110110000010010100111111100011111111011001110101001001';
+// the QR at the right edge of a header (top at y), its title and the address right-aligned beside it
+function pdfQRBlock(doc, txt, R, y, title) { const q = 12.5; pdfQR(doc, R - q, y, q); txt(title, R - q - 3, y + 4.2, { fs: 10, opt: { align: 'right' } }); txt(t('Use the app'), R - q - 3, y + 8.6, { fs: 6.5, c: 110, opt: { align: 'right' } }); txt('go.epfl.ch/muro', R - q - 3, y + 11.6, { fs: 7, b: true, opt: { align: 'right' } }); doc.link(R - q - 45, y + 6, 42, 7, { url: 'https://go.epfl.ch/muro' }); }
 function pdfQR(doc, x, y, size) { const n = 25, m = size / n; doc.setFillColor(0); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (MURO_QR[i * n + j] === '1') doc.rect(x + j * m, y + i * m, m + 0.02, m + 0.02, 'F'); doc.link(x, y, size, size, { url: 'https://go.epfl.ch/muro' }); }
 // v3.23: a progress overlay for the longer exports: percentage with two decimals, the scanning animation
-function progOv(title, frac) { let el = $('#progov'); if (!el) { el = document.createElement('div'); el.id = 'progov'; el.setAttribute('role', 'status'); el.innerHTML = `<svg class="rubload" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M22 30 L41 14 L63 19 L80 15 L88 38 L84 58 L91 74 L70 86 L47 82 L31 88 L14 71 L17 50 Z"/></svg><div class="pct"></div><div class="pbar2"><i></i></div><div class="ptl"></div>`; document.body.appendChild(el); }
-  if (title == null) { el.classList.remove('on'); clearInterval(el._t); return; } const f = Math.max(0, Math.min(1, frac || 0)); el.classList.add('on'); el.querySelector('.ptl').textContent = title;
-  // between two real updates, creep forward a little so the figure keeps moving
-  el._f = Math.max(el._f && el.classList.contains('on') && f >= (el._b || 0) ? Math.min(el._f, f) : f, f); el._b = f; el._n = Math.min(1, f + 0.04);
-  const show = () => { el.querySelector('.pct').textContent = `${(el._f * 100).toFixed(2)} %`; el.querySelector('.pbar2 i').style.width = `${el._f * 100}%`; };
-  show(); clearInterval(el._t); el._t = setInterval(() => { el._f = Math.min(el._n - 0.0005, el._f + (el._n - el._f) * 0.03); show(); }, 60); }
+function progOv(title, frac, o = {}) { // v3.27: time-based, eased towards the next expected step; drawn every frame the page is free
+  let el = $('#progov'); if (!el) { el = document.createElement('div'); el.id = 'progov'; el.setAttribute('role', 'status'); el.innerHTML = `<svg class="rubload" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="M22 30 L41 14 L63 19 L80 15 L88 38 L84 58 L91 74 L70 86 L47 82 L31 88 L14 71 L17 50 Z"/></svg><div class="pct"></div><div class="pbar2"><i></i></div><div class="ptl"></div>`; document.body.appendChild(el); }
+  if (title == null) { el.classList.remove('on'); cancelAnimationFrame(el._raf); el._on = false; el._f = 0; return; }
+  const f = Math.max(0, Math.min(1, frac || 0)), now = performance.now(); if (!el._on) { el._f = f; el._on = true; }
+  el.classList.add('on'); el.querySelector('.ptl').textContent = title;
+  el._a = Math.max(el._f || 0, f); el._n = Math.max(el._a, Math.min(1, o.next != null ? o.next : f + 0.02)); el._d = o.ms || 1200; el._t0 = now;
+  const pct = el.querySelector('.pct'), bar = el.querySelector('.pbar2 i');
+  const tick = t2 => { const u = 1 - Math.exp(-2.2 * (t2 - el._t0) / el._d); el._f = Math.min(el._n - 1e-4, el._a + (el._n - el._a) * u); if (el._f < el._a) el._f = el._a;
+    pct.textContent = `${(el._f * 100).toFixed(2)} %`; bar.style.transform = `scaleX(${el._f.toFixed(4)})`; if (el._on) el._raf = requestAnimationFrame(tick); };
+  cancelAnimationFrame(el._raf); tick(now);
+}
 // a closed loop with its corners rounded (radius r), as points: the bars are bent, not cornered
 function filletPts(P, r) { const n = P.length, out = [];
   for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]); if (!l1 || !l2) continue;
@@ -8394,7 +8424,7 @@ async function floorReportPDF(pr) {
   const txt = (s2, x, yy, o = {}) => { doc.setFont('JBM', o.b ? 'bold' : 'normal'); doc.setFontSize(o.fs || 9); doc.setTextColor(o.c || 0); doc.text(Array.isArray(s2) ? s2 : String(s2), x, yy, o.opt || {}); };
   const hr = yy => { doc.setDrawColor(0); doc.setLineWidth(0.3); doc.line(L, yy, R, yy); };
   const title = `${(b && b.name) || ''} · ${t('Floor')} ${nmL(f.fname || 'F0')}`;
-  txt('Mūro', L, y, { b: true, fs: 22 }); txt(`v${APP_VERSION}`, L + 24, y, { fs: 9, c: 110 }); txt(t('Use the app: go.epfl.ch/muro'), L + 24, y + 4, { fs: 7, c: 110 }); doc.link(L + 24, y + 1, 50, 4, { url: 'https://go.epfl.ch/muro' }); pdfQR(doc, R - 62, y - 9.5, 12); txt(t('Construction report'), R, y, { fs: 10, opt: { align: 'right' } }); y += 9; hr(y); y += 8;
+  txt('Mūro', L, y, { b: true, fs: 22 }); txt(`v${APP_VERSION}`, L + 24, y, { fs: 9, c: 110 }); pdfQRBlock(doc, txt, R, y - 9.6, t('Construction report')); y += 9; hr(y); y += 8;
   txt(title, L, y, { b: true, fs: 14 }); y += 6; txt(`${t('Unfolded elevation')} · ${t('option')} #${(rep.fo || {}).no || ''} · ${ws.map(wallShort).join(' · ')}`, L, y, { c: 90 }); y += 8;
   const done = ws.every(q => q.status === 'done'), ev = ws.flatMap(q => [q.constr && q.constr.startedAt, q.completedAt]).filter(Boolean).sort((a, c) => a - c), wt = floorWorkingTime(ws);
   const durT = ms => { const h = ms / 3.6e6; return h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${fmt1(h)} h` : `${fmt1(h / 24)} ${t('days')}`; };
@@ -8763,9 +8793,9 @@ const A = {
   // actions on the selection live in a menu, not on the main buttons
   'lib-opts': () => { const n = S.ui.sel.size; if (!n) return; modal(`<h3 class="modal-h">${n} ${t('SELECTED')}</h3><div class="btnrow col"><button class="btn sec" data-a="lib-svg">${icon('stip')} ${t('EXPORT DRAWINGS (SVG)')}</button><button class="btn danger" data-a="lib-del-m">${icon('trash')} ${t('DELETE')}</button><button class="btn sec" data-a="modal-close">${t('CANCEL')}</button></div>`); },
   'lib-svg': () => { closeModal(); if (S.ui.sel.size) exportDrawings([...S.ui.sel]); },
-  'lib-cat': () => { if (!S.ui.sel.size) return; const n = S.ui.sel.size, ms = (m0 => (m0.simple > 300 && (m0.simple = 60), m0))({ simple: 60, detailed: 2200, ...(S.settings.catMs || {}) }), dur = v => { const sec = Math.max(2, Math.round(v * n / 1000)); return sec < 60 ? `~${sec} s` : `~${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')} s`; };
-    modal(`<h3 class="modal-h">${t('CATALOG')} · ${n} ${t('pieces')}</h3><p class="modal-text small">${t('Choose the kind of drawing for each piece.')}</p>
-      <div class="btnrow col"><button class="btn sec catopt" data-a="cat-go" data-v="simple"><span>${t('SIMPLE DRAWINGS')}</span><small>${t('simplified outline, grey fill, ID')} · ${dur(ms.simple)}</small></button><button class="btn catopt" data-a="cat-go" data-v="detailed"><span>${t('DETAILED DRAWINGS')}</span><small>${t('stippled surface and edge marks')} · ${dur(ms.detailed)}</small></button></div>`); },
+  'lib-cat': () => { if (!S.ui.sel.size) return; const n = S.ui.sel.size, ms = (m0 => (m0.simple > 300 && (m0.simple = 60), m0))({ simple: 60, detailed: 2200, ...(S.settings.catMs || {}) }), dur = v => { const sec = Math.max(1, Math.round(v * n / 1000)); return `∼${sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')} s`}`; };
+    modal(`<h3 class="modal-h">${t('CATALOG')} · ${n} ${t('pieces')}</h3><p class="modal-text small">${t('Choose the drawing details for each piece.')}</p>
+      <div class="btnrow col"><button class="btn sec catopt" data-a="cat-go" data-v="simple"><span>${t('SIMPLE')}</span><small>${t('simplified outline, light stipple, ID')} · <b class="nowrap">${dur(ms.simple)}</b></small></button><button class="btn catopt" data-a="cat-go" data-v="detailed"><span>${t('DETAILED')}</span><small>${t('more precise outlines, drawn from photos')} · <b class="nowrap">${dur(ms.detailed)}</b></small></button></div>`); },
   'cat-go': el => { closeModal(); catalogPDF([...S.ui.sel], el.dataset.v); },
   'lib-del-m': () => { closeModal(); A['lib-del'](); },
   'oedit-cancel': () => closeOv(),
