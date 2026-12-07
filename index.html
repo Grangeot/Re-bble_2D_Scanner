@@ -1185,6 +1185,20 @@ svg.cfg .tagg[data-fk]{pointer-events:auto;cursor:pointer}
 #progov.on{display:flex}#progov .pct{font-size:34px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}#progov .ptl{font-size:13px;margin-top:6px;color:var(--muted);text-align:center;padding:0 24px}
 #progov .pbar2{width:220px;height:4px;background:var(--soft);margin-top:14px;position:relative}#progov .pbar2 i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
 .catopt{flex-direction:column;gap:2px;min-height:58px}.catopt small{font-size:10.5px;opacity:.8;letter-spacing:0}.catopt .nowrap{white-space:nowrap}
+/* v3.32 */
+.ribr{fill:none!important}.wframe{fill:none;stroke:var(--ink);stroke-linecap:round;opacity:.55}
+svg.cfg .ribc{fill:transparent;stroke:none;cursor:grab;pointer-events:all}svg.cfg .ribt{fill:var(--ink);font-weight:700;pointer-events:none}
+svg.cfg .ribh{fill:var(--bg);stroke:var(--ink);cursor:ew-resize}
+.ribrow .seg.xs{display:inline-flex}.ribrow .seg.xs button{min-width:26px;height:26px;padding:0 4px;font-size:13px}
+.ribadd{margin-top:10px;justify-content:center;gap:6px}
+#modal .pfrows .set-row{padding-top:1px;padding-bottom:1px;min-height:0;gap:8px}#modal .pfrows .set-row label{line-height:1.2}#modal .pfrows .inp input{padding-top:1px;padding-bottom:1px}
+/* v3.33 */
+#modal .pfrows .inp em{color:var(--muted);font-size:11px;font-style:normal;padding-right:6px}
+.ribrow b{margin-right:auto}.ribrow .inp.xs{flex:0 0 68px}
+.frhead{margin-top:10px}
+/* v3.35 */
+.odim{stroke-dasharray:5 9}
+.oprow .inp.xs input{text-align:right;transform-origin:right center;margin-right:0;margin-left:-22%;padding-right:3px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -3252,19 +3266,24 @@ const Constr = (() => {
       //    outline comes close to it, nearest first;
       // 2. then a spiral inwards: rings by how close a piece's outline comes to the panel's edge (most exterior first), each
       //    ring walked anticlockwise from the bottom-left, by where that closest point lies along the edge
-      const W0 = wall.w, H0 = wall.h, CW = [[0, 0], [W0, 0], [W0, H0], [0, H0]];
+      // v3.34: with frame elements, each field between them is ordered as its own panel (corners, then spiral), one field after the other
       const segD = (p, a2, b2) => { const dx = b2[0] - a2[0], dy = b2[1] - a2[1], L2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((p[0] - a2[0]) * dx + (p[1] - a2[1]) * dy) / L2)); return Math.hypot(p[0] - a2[0] - tt * dx, p[1] - a2[1] - tt * dy); };
       const distTo = (it, p) => { let m = Infinity; for (let i = 0; i < it.P.length; i++) m = Math.min(m, segD(p, it.P[i], it.P[(i + 1) % it.P.length])); return m; };
       const sizes = items.map(it => Math.min(it.x1 - it.x0, it.top - it.bot)).sort((a, b) => a - b), med = sizes[Math.floor(sizes.length / 2)] || 300;
       const R = Math.max(150, med * 0.6); // "near a corner": its outline within this distance of the corner
-      const order = [], used = new Set();
-      for (const c of CW) items.filter(it => !used.has(it)).sort((a, b) => distTo(a, c) - distTo(b, c)).filter((it, j) => j === 0 || distTo(it, c) <= R).forEach(it => { used.add(it); order.push(it); }); // each corner: its nearest piece, then any other near it
-      // the point of each outline closest to the edge, and where it lies along the edge (anticlockwise from bottom-left)
-      const edgeOf = it => { let best = null; for (const [x, y] of it.P) { const ds = [[y, 'b'], [W0 - x, 'r'], [H0 - y, 't'], [x, 'l']]; for (const [dd, sd] of ds) if (!best || dd < best.d) best = { d: dd, sd, x, y }; } return best; };
-      const along = b => b.sd === 'b' ? b.x / W0 : b.sd === 'r' ? 1 + b.y / H0 : b.sd === 't' ? 2 + (W0 - b.x) / W0 : 3 + (H0 - b.y) / H0;
-      const ringW = Math.max(100, med);
-      const rest = items.filter(it => !used.has(it)).map(it => { const b = edgeOf(it); return { it, ring: Math.floor(Math.max(0, b.d) / ringW), at: along(b) }; });
-      rest.sort((a, b) => a.ring - b.ring || a.at - b.at).forEach(r => order.push(r.it));
+      const order = [];
+      const orderIn = (its, fx0, fy0, fx1, fy1) => { const W0 = fx1 - fx0, H0 = fy1 - fy0, CW = [[fx0, fy0], [fx1, fy0], [fx1, fy1], [fx0, fy1]], used = new Set();
+        for (const c of CW) its.filter(it => !used.has(it)).sort((a, b) => distTo(a, c) - distTo(b, c)).filter((it, j) => j === 0 || distTo(it, c) <= R).forEach(it => { used.add(it); order.push(it); }); // each corner: its nearest piece, then any other near it
+        // the point of each outline closest to the edge, and where it lies along the edge (anticlockwise from bottom-left)
+        const edgeOf = it => { let best = null; for (const [x0, y0] of it.P) { const x = x0 - fx0, y = y0 - fy0, ds = [[y, 'b'], [W0 - x, 'r'], [H0 - y, 't'], [x, 'l']]; for (const [dd, sd] of ds) if (!best || dd < best.d) best = { d: dd, sd, x, y }; } return best; };
+        const along = b => b.sd === 'b' ? b.x / W0 : b.sd === 'r' ? 1 + b.y / H0 : b.sd === 't' ? 2 + (W0 - b.x) / W0 : 3 + (H0 - b.y) / H0;
+        const ringW = Math.max(100, med);
+        const rest = its.filter(it => !used.has(it)).map(it => { const b = edgeOf(it); return { it, ring: Math.floor(Math.max(0, b.d) / ringW), at: along(b) }; });
+        rest.sort((a, b) => a.ring - b.ring || a.at - b.at).forEach(r => order.push(r.it)); };
+      const flds = typeof ribFields === 'function' && ribsOf(project).length ? ribFields(project) : [{ x0: 0, y0: 0, x1: wall.w, y1: wall.h }];
+      const fOf = it => { const cx = (it.x0 + it.x1) / 2, cy = (it.bot + it.top) / 2; let k = flds.findIndex(f => cx >= f.x0 && cx <= f.x1 && cy >= f.y0 && cy <= f.y1); if (k < 0) k = flds.reduce((m, f, j) => { const d = Math.hypot(Math.max(f.x0 - cx, 0, cx - f.x1), Math.max(f.y0 - cy, 0, cy - f.y1)); return d < m[0] ? [d, j] : m; }, [Infinity, 0])[1]; return k; };
+      const byF = flds.map(() => []); items.forEach(it => byF[fOf(it)].push(it));
+      flds.forEach((f, k) => orderIn(byF[k], f.x0, f.y0, f.x1, f.y1));
       for (const it of order) pieceSteps(it, 0);
       steps.push({ type: 'pour', top: params.castMm });
       steps.push({ type: 'tilt' });
@@ -3291,7 +3310,7 @@ const Constr = (() => {
 })();
 
 /* ===== Core: utils, storage, state, icons ===== */
-const APP_VERSION = '3.31', APP_RELEASE = '07.12.2026';
+const APP_VERSION = '3.35', APP_RELEASE = '07.12.2026';
 const I18N = { en: { 'piece saved': 'saved', 'PIECE SAVED': 'SAVED', 'piece updated': 'updated', 'CO2 SAVED': 'SAVED' } }; // fr, es in i18n.js
 const t = s => (I18N[S.settings.lang] || {})[s] || s;
 const $ = (s, r = document) => r.querySelector(s);
@@ -3570,9 +3589,28 @@ function stackBounds(pr) {
 // v2.15: the boundary follows the peripheral bars of the reinforcement step exactly (same outline, same bends),
 // offset towards the stones by the distance bar → boundary; convex corners get bend − offset, concave ones bend + offset
 const rebarCv = () => (S.settings.rebarCoverMm || 20) + 10, rebarBot = () => (S.settings.notchHMm || 30) + 20;
+// v3.32: frame elements of a prefab panel: concrete ribs across it (vertical: full height, horizontal: full length), splitting it into fields
+const ribsOf = pr => pr && pr.fabrication === 'prefab' ? (pr.ribs || []) : [];
+const ribRect = (pr, r) => r.dir === 'h' ? { x: 0, y: r.p, w: pr.wall.w, h: r.w } : { x: r.p, y: 0, w: r.w, h: pr.wall.h };
+// the fields between the ribs (wall coordinates)
+function ribFields(pr) { const W = pr.wall.w, H = pr.wall.h, R = ribsOf(pr), cut = (L, a, b) => { let iv = [[a, b]]; for (const [u, v] of L.sort((x, y) => x[0] - y[0])) iv = iv.flatMap(([p, q]) => v <= p || u >= q ? [[p, q]] : [[p, u], [v, q]].filter(([m, n]) => n - m > 1)); return iv; };
+  const xs = cut(R.filter(r => r.dir !== 'h').map(r => [r.p, r.p + r.w]), 0, W), ys = cut(R.filter(r => r.dir === 'h').map(r => [r.p, r.p + r.w]), 0, H);
+  return xs.flatMap(([x0, x1]) => ys.map(([y0, y1]) => ({ x0, y0, x1, y1 }))); }
+// outer loops of the fields, inset (bottom: its own inset on the panel's bottom edge), edge openings cut out
+function fieldLoops(pr, inset, bottomInset, ribInset = inset) { const cuts = (pr.openings || []).filter(o => touchesEdge(pr, o)).map(o => [o.x - inset, o.y - inset, o.x + o.w + inset, o.y + o.h + inset]);
+  return ribFields(pr).map(f => rectRegion([f.x0 + (f.x0 > 0 ? ribInset : inset), f.y0 === 0 ? bottomInset : f.y0 + ribInset, f.x1 - (f.x1 < pr.wall.w ? ribInset : inset), f.y1 - (f.y1 < pr.wall.h ? ribInset : inset)], cuts)).filter(P => P && P.length > 2); }
 function boundaryLoops(pr) {
   const B = stackBounds(pr); if (!B) return null;
-  return { dl: 0, outer: wallOutline(pr, B.infl, { bottomInset: B.y0, skipNotches: true }), holes: holeLoops(pr, B.infl) };
+  if (!ribsOf(pr).length) return { dl: 0, outer: wallOutline(pr, B.infl, { bottomInset: B.y0, skipNotches: true }), outers: null, holes: holeLoops(pr, B.infl) };
+  // v3.35: the region left for the stones: the panel inside its frame, minus the frame elements and the openings with their frame
+  const W = pr.wall.w, H = pr.wall.h, ribR = ribsOf(pr).map(r => ribRect(pr, r)).map(q => [q.x, q.y, q.x + q.w, q.y + q.h]), opR = (pr.openings || []).map(o => [o.x - B.infl, o.y - B.infl, o.x + o.w + B.infl, o.y + o.h + B.infl]);
+  const out = [B.infl, B.y0, W - B.infl, H - B.infl], blk = [...ribR, ...opR];
+  const xs = [...new Set([out[0], out[2], ...blk.flatMap(r => [r[0], r[2]])])].filter(x => x >= out[0] && x <= out[2]).sort((a, b) => a - b), ys = [...new Set([out[1], out[3], ...blk.flatMap(r => [r[1], r[3]])])].filter(y => y >= out[1] && y <= out[3]).sort((a, b) => a - b), cells = [];
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) { const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2; if (!blk.some(r => cx > r[0] && cx < r[2] && cy > r[1] && cy < r[3])) cells.push([xs[i], ys[j], xs[i + 1], ys[j + 1]]); }
+  const outers = rectUnionLoops(cells), hit = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+  // openings standing free inside a field keep their own loop
+  const holes = holeLoops(pr, B.infl).filter(P => { const xs2 = P.map(p => p[0]), ys2 = P.map(p => p[1]), bb = [Math.min(...xs2), Math.min(...ys2), Math.max(...xs2), Math.max(...ys2)]; return !ribR.some(r => hit(r, bb)); });
+  return { dl: 0, outer: outers[0], outers, holes };
 }
 const loopArea = P => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 function cornerInfo(P, i) { const n = P.length, v = P[i], a = P[(i - 1 + n) % n], b = P[(i + 1) % n];
@@ -3594,13 +3632,13 @@ const projGeo = pr => {
 const projGeo0 = pr => {
   const B = stackBounds(pr), lint = typeof lintelRects === 'function' ? lintelRects(pr) : [], base = [...(pr.openings || []), ...lint];
   if (!B) return lint.length ? { ...pr, openings: base } : pr;
-  return { ...pr, bounds: B, openings: [...base.map(o => ({ x: o.x - B.infl, y: o.y - B.infl, w: o.w + 2 * B.infl, h: o.h + 2 * B.infl })), ...filletRects(pr)] };
+  return { ...pr, bounds: B, openings: [...base.map(o => ({ x: o.x - B.infl, y: o.y - B.infl, w: o.w + 2 * B.infl, h: o.h + 2 * B.infl })), ...ribsOf(pr).map(r => ribRect(pr, r)), ...filletRects(pr)] };
 };
 // SVG path of the stacking boundary (Y maps wall y-up to svg y)
 function boundsPath(pr, Y) {
   const L = boundaryLoops(pr); if (!L) return '';
   const path = P => 'M' + P.map(([x, y]) => `${fmt1(x)} ${fmt1(Y(y))}`).join('L') + 'Z';
-  return path(L.outer, false) + L.holes.map(h => path(h, true)).join('');
+  return (L.outers || [L.outer]).map(P => path(P, false)).join('') + L.holes.map(h => path(h, true)).join('');
 }
 
 function applyMarkerSizes() { setMarkerSet(S.settings.markerSet || 'v2'); const mm = S.settings.markerMm || {}; for (const k of ['XS', 'S', 'M', 'L']) if (mm[k] > 10) MARKERS[k].sizeMm = mm[k]; }
@@ -3800,6 +3838,17 @@ Object.assign(I18N.es, {"Use the app": "Usar la app", "simplified outline, light
 // v3.30
 Object.assign(I18N.fr, {"approx.": "env.", "SIMPLE": "SIMPLE", "DETAILED": "DÉTAILLÉ", "more textured and precise outlines, drawn from the photos": "contours plus texturés et précis, dessinés d’après les photos", "Choose the drawing details for each piece.": "Choisissez le niveau de détail du dessin de chaque pièce."});
 Object.assign(I18N.es, {"approx.": "aprox.", "SIMPLE": "SIMPLE", "DETAILED": "DETALLADO", "more textured and precise outlines, drawn from the photos": "contornos más texturizados y precisos, dibujados a partir de las fotos", "Choose the drawing details for each piece.": "Elija el nivel de detalle del dibujo de cada pieza."});
+// v3.34
+Object.assign(I18N.fr, {"Snapping and smart guides": "Aimantation et repères intelligents", "Snapping on": "Aimantation activée", "Snapping off": "Aimantation désactivée"});
+Object.assign(I18N.es, {"Snapping and smart guides": "Ajuste y guías inteligentes", "Snapping on": "Ajuste activado", "Snapping off": "Ajuste desactivado"});
+// v3.33
+Object.assign(I18N.fr, {"Duplicate": "Dupliquer", "Show the frame elements": "Afficher les éléments de cadre", "Hide the frame elements": "Masquer les éléments de cadre", "A concrete rib across the panel, splitting it into fields. A straight bar runs along it, joining the peripheral bars. Move and size it on the drawing or in its fields, like an opening.": "Une nervure en béton traversant le panneau, qui le divise en champs. Une barre droite la parcourt et relie les barres périphériques. Déplacez-la et dimensionnez-la sur le dessin ou dans ses champs, comme une ouverture."});
+Object.assign(I18N.es, {"Duplicate": "Duplicar", "Show the frame elements": "Mostrar los elementos de marco", "Hide the frame elements": "Ocultar los elementos de marco", "A concrete rib across the panel, splitting it into fields. A straight bar runs along it, joining the peripheral bars. Move and size it on the drawing or in its fields, like an opening.": "Una nervadura de hormigón que cruza el panel y lo divide en campos. Una barra recta la recorre y une las barras perimetrales. Muévala y dimensiónela en el dibujo o en sus campos, como una abertura."});
+// v3.32
+Object.assign(I18N.fr, {"FRAME ELEMENTS": "ÉLÉMENTS DE CADRE", "ADD A FRAME ELEMENT": "AJOUTER UN ÉLÉMENT DE CADRE", "Vertical": "Vertical", "Horizontal": "Horizontal", "Delete": "Supprimer", "A concrete rib across the panel, splitting it into fields, each with its own bars. Move and size it on the drawing or in its fields, like an opening.": "Une nervure en béton traversant le panneau, qui le divise en champs, chacun avec ses propres barres. Déplacez-la et dimensionnez-la sur le dessin ou dans ses champs, comme une ouverture."});
+Object.assign(I18N.es, {"FRAME ELEMENTS": "ELEMENTOS DE MARCO", "ADD A FRAME ELEMENT": "AÑADIR UN ELEMENTO DE MARCO", "Vertical": "Vertical", "Horizontal": "Horizontal", "Delete": "Eliminar", "A concrete rib across the panel, splitting it into fields, each with its own bars. Move and size it on the drawing or in its fields, like an opening.": "Una nervadura de hormigón que cruza el panel y lo divide en campos, cada uno con sus propias barras. Muévala y dimensiónela en el dibujo o en sus campos, como una abertura."});
+Object.assign(I18N.fr, {"Frame elements": "Éléments de cadre", "horizontal": "horizontal", "vertical": "vertical", "at y =": "à y =", "at x =": "à x ="});
+Object.assign(I18N.es, {"Frame elements": "Elementos de marco", "horizontal": "horizontal", "vertical": "vertical", "at y =": "en y =", "at x =": "en x ="});
 // v3.31
 Object.assign(I18N.fr, {"more precise outlines, drawn from photos": "contours plus précis, d’après photos"});
 Object.assign(I18N.es, {"more precise outlines, drawn from photos": "contornos más precisos, según fotos"});
@@ -5874,6 +5923,7 @@ function configParts(pr) {
   // lintels: plain (not hatched) blocks with the wall's outline
   for (const l of lintelRects(pr)) s += `<rect x="${fmt1(l.x)}" y="${fmt1(Y(l.y + l.h))}" width="${fmt1(l.w)}" height="${fmt1(l.h)}" class="lintel" stroke-width="${fmt1(sw * 1.4)}"/>`;
   s += openingEdges(ops, Y, sw * 1.5);
+  ribsOf(pr).forEach((r, i) => { const q = ribRect(pr, r); s += `<rect x="${fmt1(q.x)}" y="${fmt1(Y(q.y + q.h))}" width="${fmt1(q.w)}" height="${fmt1(q.h)}" class="ribc" data-rib="${i}"/>`; }); // v3.33: a hit area only (drag to move)
   if (stackBounds(pr)) s += `<path d="${boundsPath(pr, Y)}" class="cfgframe" stroke-width="${fmt1(sw * 0.9)}" stroke-dasharray="${fmt1(fs * 0.45)} ${fmt1(fs * 0.3)}"/>`; // v3.05: the frame (stacking boundary)
   let tags = '';
   ops.forEach((o, i) => {
@@ -5886,6 +5936,12 @@ function configParts(pr) {
     if (o.x - L > 5) { s += `<path d="M${fmt1(L)} ${fmt1(Y(yl))}H${fmt1(o.x)}" class="odim" stroke-width="${fmt1(sw * 0.7)}"/>`; tags += tagSVG((L + o.x) / 2, Y(yl), `${cm(o.x - L)} cm`, fs * 0.72).replace('class="tagg"', `data-fk="op:${i}:x" class="tagg pos"`); }
     if (o.y - B > 5) { s += `<path d="M${fmt1(xl)} ${fmt1(Y(B))}V${fmt1(Y(o.y))}" class="odim" stroke-width="${fmt1(sw * 0.7)}"/>`; tags += tagSVG(xl, Y((B + o.y) / 2), `${cm(o.y - B)} cm`, fs * 0.72, 'middle', -90).replace('class="tagg"', `data-fk="op:${i}:y" class="tagg pos"`); }
   });
+  // v3.33: frame elements: their width, and their position from the nearest parallel frame border (stacking boundary or another frame element)
+  const Bf = stackBounds(pr);
+  if (Bf) ribsOf(pr).forEach((r, i) => { const v = r.dir !== 'h', oth = ribsOf(pr).filter((o, j) => j !== i && (o.dir === 'h') === !v), lo = Math.max(v ? Bf.x0 : Bf.y0, ...oth.filter(o => o.p + o.w <= r.p + 1).map(o => o.p + o.w)), hi = Math.min(v ? Bf.x1 : Bf.y1, ...oth.filter(o => o.p >= r.p + r.w - 1).map(o => o.p));
+    const dim = (a, b, at, fk) => { if (b - a <= 5) return; if (v) { s += `<path d="M${fmt1(a)} ${fmt1(Y(at))}H${fmt1(b)}" class="odim" stroke-width="${fmt1(sw * 0.7)}"/>`; tags += tagSVG((a + b) / 2, Y(at), `${cmh(b - a)} cm`, fs * 0.72).replace('class="tagg"', `data-fk="${fk}" class="tagg pos"`); } else { s += `<path d="M${fmt1(at)} ${fmt1(Y(a))}V${fmt1(Y(b))}" class="odim" stroke-width="${fmt1(sw * 0.7)}"/>`; tags += tagSVG(at, Y((a + b) / 2), `${cmh(b - a)} cm`, fs * 0.72, 'middle', -90).replace('class="tagg"', `data-fk="${fk}" class="tagg pos"`); } };
+    const L = v ? H : W, ops = pr.openings || [], free = (a, b, fr) => { for (const f of fr) { const at = L * f; if (!ops.some(o => (v ? o.y - 40 <= at && o.y + o.h + 40 >= at && o.x < b && o.x + o.w > a : o.x - 40 <= at && o.x + o.w + 40 >= at && o.y < b && o.y + o.h > a))) return at; } return L * fr[0]; }; // v3.35: clear of the openings
+    dim(r.p, r.p + r.w, free(r.p, r.p + r.w, [0.86, 0.14, 0.75, 0.25, 0.92, 0.08]), `rib:${i}:w`); dim(lo, r.p, free(lo, r.p, [0.5, 0.36, 0.64, 0.22, 0.78]), `rib:${i}:p`); dim(r.p + r.w, hi, free(r.p + r.w, hi, [0.5, 0.36, 0.64, 0.22, 0.78]), `rib:${i}:p`); }); // v3.34: width, and the distances on both sides
   tags += tagSVG(W / 2, Y(hf.ww ? 0 : H), `${cm(W)} cm`, fs * 0.72).replace('class="tagg', 'data-fk="wall:w" class="tagg') + tagSVG(hf.wh ? W : 0, Y(H / 2), `${cm(H)} cm`, fs * 0.72, 'middle', -90).replace('class="tagg', 'data-fk="wall:h" class="tagg');
   s += figureSVG(S.ui.figIdx || 0, figX) + `<line x1="${fmt1(vb[0])}" x2="${fmt1(vb[0] + vb[2])}" y1="0" y2="0" class="ground" stroke-width="${fmt1(fs * 0.45)}"/>`;
   for (const g of S.ui.guides || []) if (g.gx) s += `<path d="M${fmt1(g.gx[0])} ${fmt1(Y(g.gy))}H${fmt1(g.gx[1])}M${fmt1(g.gx[2])} ${fmt1(Y(g.gy))}H${fmt1(g.gx[3])}" class="guide eq" stroke-width="${fmt1(sw * 1.2)}"/>`; else if (g.gyv) s += `<path d="M${fmt1(g.gxv)} ${fmt1(Y(g.gyv[0]))}V${fmt1(Y(g.gyv[1]))}M${fmt1(g.gxv)} ${fmt1(Y(g.gyv[2]))}V${fmt1(Y(g.gyv[3]))}" class="guide eq" stroke-width="${fmt1(sw * 1.2)}"/>`; else s += g.x != null ? `<line x1="${g.x}" x2="${g.x}" y1="${fmt1(vb[1])}" y2="${fmt1(vb[1] + vb[3])}" class="guide" stroke-width="${fmt1(sw)}"/>` : `<line y1="${Y(g.y)}" y2="${Y(g.y)}" x1="${fmt1(vb[0])}" x2="${fmt1(vb[0] + vb[2])}" class="guide" stroke-width="${fmt1(sw)}"/>`;
@@ -5902,6 +5958,7 @@ function configParts(pr) {
         .replace('<g class="rh"', `<g class="rh" data-ax="${fmt1(ax)}" data-ay="${fmt1(ay)}" data-len="${len}" data-${dir === 'w' ? 'sx' : 'sy'}="${sgn}" data-r="${fmt1(r)}"`);
       ops.forEach((o, i) => { const fw = hf['o' + i + 'w'], fh = hf['o' + i + 'h']; // v2.02: a tap on an arrow moves it, with its dimension label, to the other side
         s += arrow('w', o.x + o.w / 2, Y(fw ? o.y : o.y + o.h), `${cm(o.w)} cm`.length, 1, fs * 0.75, i) + arrow('h', fh ? o.x + o.w : o.x, Y(o.y + o.h / 2), `${cm(o.h)} cm`.length, 1, fs * 0.75, i); }); // below the label, clear of the selection box
+      ribsOf(pr).forEach((r, i) => { const v = r.dir !== 'h', x = v ? r.p + r.w : W * 0.68, y = Y(v ? H * 0.68 : r.p + r.w), rr = fs * 0.75; s += handleSVG(x, y, rr, v ? 'w' : 'h').replace('<g class="rh"', `<g class="rh" data-ribh="${i}" data-ax="${fmt1(x)}" data-ay="${fmt1(y)}" data-len="0" data-${v ? 'sx' : 'sy'}="0" data-r="${fmt1(rr)}"`); }); // v3.34: on the edge that moves
       s += arrow('w', W / 2, Y(hf.ww ? 0 : H), `${cm(W)} cm`.length, 1, fs * 0.9) + arrow('h', hf.wh ? W : 0, Y(H / 2), `${cm(H)} cm`.length, -1, fs * 0.9);
     }
   }
@@ -6404,7 +6461,7 @@ function configView(pr) {
   const ro = isRO(pr);
   const slider = (k, label, min, max) => `<div class="sl-row"><span>${t(label)}</span>${S.settings.cfgHandles ? `<input type="range" min="${min}" max="${max}" step="10" value="${pr.wall[k]}" data-a="wall-range" data-k="${k}" ${ro ? 'disabled' : ''}>` : '<span></span>'}<span class="inp sm"><input type="number" inputmode="numeric" value="${cm(pr.wall[k])}" data-a="wall-num" data-k="${k}" ${ro ? 'disabled' : ''}><em>cm</em></span></div>`;
   const bb0 = bldOf(pr);
-  return `<div class="bar cfgbar"><span>${bb0 ? `<label class="flsel"><select data-a="bld-floor-sel" aria-label="${t('Floor')}">${bldFloors(bb0).map(f => `<option value="${f.id}" ${f.id === pr.bld ? 'selected' : ''}>${esc(nmL(f.fname || 'F0'))}</option>`).join('')}${pr.status === 'done' ? '' : `<option value="+">+ ${t('floor')}</option>`}</select></label>` : ''}${bb0 ? `<span class="vsw">${[['elev', 'ELEV.'], ['plan', 'PLAN']].map(([k, l]) => `<button class="${(S.ui.cfgView || 'elev') === k ? 'on' : ''}" data-a="cfg-view" data-v="${k}" aria-pressed="${(S.ui.cfgView || 'elev') === k}">${t(l)}</button>`).join('')}</span>` : ''}</span><span>${bb0 ? t('DIMENSIONS') : t('WALL DIMENSIONS')}</span><span>${pr.status !== 'done' ? `<button class="cundo" data-a="cfg-undo" ${cfgCanUndo(pr) ? '' : 'disabled'} aria-label="${t('UNDO')}" title="${t('UNDO')}">${icon('undo')}</button>` : ''}${bb0 && S.ui.cfgView === 'plan' && !bldPrefab(bb0) && pr.status !== 'done' ? `<button class="cundo" data-a="cfg-flipt" aria-label="${t('Thickness on the other side')}" title="${t('Thickness on the other side')}">${icon('flipt')}</button>` : ''}${pr.status !== 'done' ? `<button class="arrtog ${S.settings.cfgHandles ? 'on' : ''}" data-a="cfg-arrows" aria-pressed="${!!S.settings.cfgHandles}" aria-label="${t('Resize arrows and sliders')}" title="${t('Resize arrows and sliders')}">${icon('rsz')}</button>` : ''}</span></div>
+  return `<div class="bar cfgbar"><span>${bb0 ? `<label class="flsel"><select data-a="bld-floor-sel" aria-label="${t('Floor')}">${bldFloors(bb0).map(f => `<option value="${f.id}" ${f.id === pr.bld ? 'selected' : ''}>${esc(nmL(f.fname || 'F0'))}</option>`).join('')}${pr.status === 'done' ? '' : `<option value="+">+ ${t('floor')}</option>`}</select></label>` : ''}${bb0 ? `<span class="vsw">${[['elev', 'ELEV.'], ['plan', 'PLAN']].map(([k, l]) => `<button class="${(S.ui.cfgView || 'elev') === k ? 'on' : ''}" data-a="cfg-view" data-v="${k}" aria-pressed="${(S.ui.cfgView || 'elev') === k}">${t(l)}</button>`).join('')}</span>` : ''}</span><span>${bb0 ? t('DIMENSIONS') : t('WALL DIMENSIONS')}</span><span>${pr.status !== 'done' ? `<button class="cundo" data-a="cfg-undo" ${cfgCanUndo(pr) ? '' : 'disabled'} aria-label="${t('UNDO')}" title="${t('UNDO')}">${icon('undo')}</button>` : ''}${bb0 && S.ui.cfgView === 'plan' && !bldPrefab(bb0) && pr.status !== 'done' ? `<button class="cundo" data-a="cfg-flipt" aria-label="${t('Thickness on the other side')}" title="${t('Thickness on the other side')}">${icon('flipt')}</button>` : ''}${pr.status !== 'done' ? `<button class="arrtog ${S.settings.cfgSnap !== false ? 'on' : ''}" data-a="cfg-snap" aria-pressed="${S.settings.cfgSnap !== false}" aria-label="${t('Snapping and smart guides')}" title="${t('Snapping and smart guides')}">${icon('magnet')}</button><button class="arrtog ${S.settings.cfgHandles ? 'on' : ''}" data-a="cfg-arrows" aria-pressed="${!!S.settings.cfgHandles}" aria-label="${t('Resize arrows and sliders')}" title="${t('Resize arrows and sliders')}">${icon('rsz')}</button>` : ''}</span></div>
   <main class="scroll">
     ${bldOf(pr) && S.ui.cfgView === 'plan' ? `<div class="drawing cfgd"><div class="cfgwrap" id="bldplanbox">${bldPlanSVG(bldOf(pr), pr.id, ro)}${bldPrefab(bldOf(pr)) ? '' : `<div class="plegend"><span><i class="lo"></i>${t('outer face (designed)')}</span><span><i class="li"></i>${t('thickness from the stones')}</span></div>`}<div class="oe-zoom cz"><button data-a="pz" data-v="1.6" aria-label="${t('Zoom in')}">+</button><button data-a="pz" data-v="0.625" aria-label="${t('Zoom out')}">−</button><button data-a="pz" data-v="0" aria-label="${t('Fit')}">${icon('expand')}</button></div>${!ro && S.ui.bldSel === pr.bldIdx ? `<div class="opbar oppop icons bldpop"><button class="ibtn" data-a="bld-dup" data-i="${pr.bldIdx}" aria-label="${t('Duplicate wall')}">${icon('copy')}</button><button class="ibtn" data-a="bld-del-sel" aria-label="${t('Delete wall')}" ${bldOf(pr).walls.length < 2 ? 'disabled' : ''}>${icon('trash')}</button></div>` : ''}</div></div>` : `<div class="drawing cfgd"><div class="cfgwrap">${configSVG(pr)}<div class="oe-zoom cz"><button data-a="cfg-zoom" data-v="1.6" aria-label="${t('Zoom in')}">+</button><button data-a="cfg-zoom" data-v="0.625" aria-label="${t('Zoom out')}">−</button><button data-a="cfg-zoom" data-v="0" aria-label="${t('Fit')}">${icon('expand')}</button></div>
     ${!ro && (S.ui.opSel || []).length ? `<div class="opbar oppop icons"><button class="ibtn" data-a="op-align" aria-label="${t('ALIGN')}" title="${t('ALIGN')}">${icon('align')}</button><button class="ibtn" data-a="op-dup-sel">${icon('copy')}</button><button class="ibtn" data-a="op-del-sel">${icon('trash')}</button></div>` : ''}</div></div>`}
@@ -6415,7 +6472,7 @@ function configView(pr) {
       ${bldOf(pr) ? (() => { const bw = bldOf(pr).walls[pr.bldIdx] || {}, L = bw.len || pr.wall.w; return `<div class="sl-row one"><span>${t('LENGTH (OUTSIDE)')}</span>${S.settings.cfgHandles ? `<input type="range" min="500" max="${Math.max(12000, L)}" step="10" value="${L}" data-a="bld-lenr" aria-label="${t('Outside length')}" ${ro ? 'disabled' : ''}>` : '<span></span>'}<span class="inp sm"><input type="number" inputmode="numeric" value="${cm(L)}" data-a="bld-len" data-i="${pr.bldIdx}" ${ro ? 'disabled' : ''}><em>cm</em></span></div>
 `; })() : slider('w', 'LENGTH', 500, 8000)}
       ${bldOf(pr) ? slider('h', 'HEIGHT (ALL WALLS)', 500, 6000).replace('class="sl-row"', 'class="sl-row one"') : slider('h', 'HEIGHT', 500, 6000)}
-      ${pr.fabrication === 'prefab' ? `<div class="sl-row ${bldOf(pr) ? 'one' : ''}"><span class="lblib" title="${t('structural, cast height')}"><button class="hinfo" data-a="info" data-v="engthk" aria-label="${t('Dimensioning')}">${t('THICKNESS')}</button></span><small class="muted">${t('structural, cast height')}</small><span class="inp sm"><input type="number" inputmode="numeric" value="${cm(pr.castMm || S.settings.prefabFormworkMm)}" data-a="cast-num" ${ro ? 'disabled' : ''}><em>cm</em></span></div><div class="sl-row ${bldOf(pr) ? 'one' : ''}"><span class="lblib"><button class="hinfo" data-a="info" data-v="frame" aria-label="${t('Frame')}">${t('FRAME')}</button></span><small class="muted">${t('stacking offset')}</small><span class="inp sm"><input type="number" inputmode="decimal" step="any" data-step="1" value="${+(pfOf(pr).frameMm / 10).toFixed(1)}" data-a="pf-num" data-k="frameMm" ${ro ? 'disabled' : ''}><em>cm</em></span></div>` : ''}
+      ${pr.fabrication === 'prefab' ? `<div class="sl-row ${bldOf(pr) ? 'one' : ''}"><span class="lblib" title="${t('structural, cast height')}"><button class="hinfo" data-a="info" data-v="engthk" aria-label="${t('Dimensioning')}">${t('THICKNESS')}</button></span><small class="muted">${t('structural, cast height')}</small><span class="inp sm"><input type="number" inputmode="numeric" value="${cm(pr.castMm || S.settings.prefabFormworkMm)}" data-a="cast-num" ${ro ? 'disabled' : ''}><em>cm</em></span></div>${ribsOf(pr).length ? `<div class="op-head frhead"><h3 class="sec-h"><button class="bfold" data-a="rib-fold" aria-expanded="${!S.ui.ribFold}" aria-label="${t(S.ui.ribFold ? 'Show the frame elements' : 'Hide the frame elements')}">${S.ui.ribFold ? '▸' : '▾'}</button> <button class="hinfo" data-a="info" data-v="frame" aria-label="${t('Frame')}">${t('FRAME')}</button></h3><span class="inp sm"><input type="number" inputmode="decimal" step="any" data-step="1" value="${+(pfOf(pr).frameMm / 10).toFixed(1)}" data-a="pf-num" data-k="frameMm" ${ro ? 'disabled' : ''}><em>cm</em></span></div>${S.ui.ribFold ? '' : ribsOf(pr).map((r, i) => `<div class="oprow ribrow"><b>R${i + 1}</b><span class="seg xs">${[['v', '│'], ['h', '─']].map(([k, l]) => `<button class="${(r.dir || 'v') === k ? 'on' : ''}" data-a="rib-dir" data-i="${i}" data-v="${k}" ${ro ? 'disabled' : ''} title="${t(k === 'v' ? 'Vertical' : 'Horizontal')}">${l}</button>`).join('')}</span>${[['p', r.dir === 'h' ? 'Y' : 'X'], ['w', 'W']].map(([k, l]) => `<label class="inp xs"><i>${l}</i><input type="number" inputmode="decimal" step="any" value="${cmh(r[k])}" data-a="rib-num" data-i="${i}" data-k="${k}" ${ro ? 'disabled' : ''}><em>cm</em></label>`).join('')}${ro ? '' : `<button class="ibtn" data-a="rib-dup" data-i="${i}" aria-label="${t('Duplicate')}">${icon('copy')}</button><button class="ibtn" data-a="rib-del" data-i="${i}" aria-label="${t('Delete')}">${icon('trash')}</button>`}</div>`).join('')}` : `<div class="sl-row ${bldOf(pr) ? 'one' : ''}"><span class="lblib"><button class="hinfo" data-a="info" data-v="frame" aria-label="${t('Frame')}">${t('FRAME')}</button></span><small class="muted">${t('stacking offset')}</small><span class="inp sm"><input type="number" inputmode="decimal" step="any" data-step="1" value="${+(pfOf(pr).frameMm / 10).toFixed(1)}" data-a="pf-num" data-k="frameMm" ${ro ? 'disabled' : ''}><em>cm</em></span></div>`}` : ''}
       <div class="op-head"><h3 class="sec-h"><button class="bfold" data-a="op-fold" ${(pr.openings || []).length ? '' : 'hidden'} aria-expanded="${!S.ui.opFold}" aria-label="${S.ui.opFold ? t('Show the openings') : t('Hide the openings')}">${S.ui.opFold ? '▸' : '▾'}</button> <button class="hinfo" data-a="info" data-v="openings" aria-label="${t('About openings')}">${t('OPENINGS')}</button></h3>${ro ? '' : `<button class="btn sm" data-a="op-add">${icon('plus')} ${t('ADD OPENING')}</button>`}</div>
       ${S.ui.opFold ? '' : (pr.openings || []).map((o, i) => `<div class="oprow"><b>#${i + 1}</b>${[['x', 'X'], ['y', 'Y'], ['w', 'W'], ['h', 'H']].map(([k, l]) => `<label class="inp xs"><i>${l}</i><input type="number" inputmode="numeric" value="${cm(o[k])}" data-a="op-num" data-i="${i}" data-k="${k}" ${ro ? 'disabled' : ''}><em>cm</em></label>`).join('')}${ro ? '' : `<button class="ibtn" data-a="op-dup" data-i="${i}" aria-label="${t('Duplicate opening')}">${icon('copy')}</button><button class="ibtn" data-a="op-del" data-i="${i}" aria-label="${t('Remove opening')}">${icon('trash')}</button>`}</div>`).join('')}
       ${(pr.openings || []).length && pr.fabrication !== 'prefab' && !S.ui.opFold ? `<div class="lintelrow"><div class="set-row"><label>${t('Prefabricated lintels')}<small>${t('Fixed-height beam on top of each opening')}</small></label><button class="switch ${pr.lintel && pr.lintel.on ? 'on' : ''}" data-a="lintel-tog" role="switch" aria-checked="${!!(pr.lintel && pr.lintel.on)}" ${ro ? 'disabled' : ''}><span></span></button></div>
@@ -6438,6 +6495,17 @@ function configLive(pr, lockVB, freeze) {
   const st = $('#cfgstats'); if (st) st.innerHTML = configStats(pr);
   return v;
 }
+// v3.34: smart guides for frame elements: their edges / centre on the openings, the other frame elements, the middle of the panel, the stacking boundary; or centred between their neighbours
+function ribSnap(pr, r, size, tol) { if (S.settings.cfgSnap === false) return []; const v = r.dir !== 'h', W = pr.wall.w, H = pr.wall.h, L = v ? W : H, B = stackBounds(pr), oth = ribsOf(pr).filter(o => o !== r && (o.dir === 'h') === !v), gd = c => v ? { x: c } : { y: c };
+  const cands = [L / 2, ...(B ? (v ? [B.x0, B.x1] : [B.y0, B.y1]) : []), ...(pr.openings || []).flatMap(o => v ? [o.x, o.x + o.w, o.x + o.w / 2] : [o.y, o.y + o.h, o.y + o.h / 2]), ...oth.flatMap(o => [o.p, o.p + o.w, o.p + o.w / 2])];
+  if (size) { const c = snapTo(r.p + r.w, cands, tol); if (c != null) { r.w = c - r.p; return [gd(c)]; } return []; }
+  const ord = [[0, r.p], [r.w, r.p + r.w], [r.w / 2, r.p + r.w / 2]]; if (r.w <= Math.max(300, tol * 4)) ord.unshift(ord.pop()); // small: its centre first
+  for (const [off, val] of ord) { if (r.w <= Math.max(300, tol * 4) && off !== r.w / 2 && snapTo(r.p + r.w / 2, cands, tol * 1.5) != null) break; const c = snapTo(val, cands, tol); if (c != null) { r.p = c - off; return [gd(c)]; } }
+  const lo = Math.max(B ? (v ? B.x0 : B.y0) : 0, ...oth.filter(o => o.p + o.w <= r.p + tol).map(o => o.p + o.w)), hi = Math.min(B ? (v ? B.x1 : B.y1) : L, ...oth.filter(o => o.p >= r.p + r.w - tol).map(o => o.p)), ex = (lo + hi - r.w) / 2;
+  if (Math.abs(ex - r.p) <= tol && hi - lo > r.w) { r.p = ex; return [v ? { gx: [lo, ex, ex + r.w, hi], gy: H / 2 } : { gyv: [lo, ex, ex + r.w, hi], gxv: W / 2 }]; }
+  return []; }
+function ribClamp(pr, r) { const L = r.dir === 'h' ? pr.wall.h : pr.wall.w; r.w = clamp(Math.round(r.w / 5) * 5, 50, Math.max(50, L / 2)); r.p = clamp(Math.round(r.p / 5) * 5, 0, L - r.w); }
+const cmh = mm => { const v = Math.round(mm / 5) / 2; return Number.isInteger(v) ? String(v) : v.toFixed(1); }; // v3.35: cm, with a .5 when there is one
 function clampOpening(pr, o) {
   o.w = clamp(Math.round(o.w / 10) * 10, 100, pr.wall.w); o.h = clamp(Math.round(o.h / 10) * 10, 100, pr.wall.h);
   o.x = clamp(Math.round(o.x / 10) * 10, 0, pr.wall.w - o.w); o.y = clamp(Math.round(o.y / 10) * 10, 0, pr.wall.h - o.h);
@@ -6461,13 +6529,18 @@ function fixCfgTags(svg) {
 // v2.12: with the resize arrows off, a tap on a dimension of the elevation opens its field
 function cfgField(fk) {
   const [kind, a, b] = fk.split(':'); if (kind === 'op' && S.ui.opFold) { S.ui.opFold = false; render(); }
-  const sel = kind === 'wall' ? `[data-a=wall-num][data-k="${a}"]` : `[data-a=op-num][data-i="${a}"][data-k="${b}"]`;
+  if (kind === 'rib' && S.ui.ribFold) { S.ui.ribFold = false; render(); }
+  const sel = kind === 'rib' ? `[data-a=rib-num][data-i="${a}"][data-k="${b}"]` : kind === 'wall' ? `[data-a=wall-num][data-k="${a}"]` : `[data-a=op-num][data-i="${a}"][data-k="${b}"]`;
   const inp = $(sel) || (kind === 'wall' && a === 'w' ? $('[data-a=bld-len][data-i]') : null); if (!inp || inp.disabled) return;
   inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); inp.focus({ preventScroll: true });
 }
 function bindConfigDrag() { if (curP() && (curP().outsourcedTo || curP().received)) return;
   placeOpPopup(); fixCfgTags();
   const svg = $('svg.cfg'); if (!svg || curP().status === 'done') return;
+  { let rg = null; const pt = e => { const P = svg.createSVGPoint(); P.x = e.clientX; P.y = e.clientY; return P.matrixTransform(svg.getScreenCTM().inverse()); }; // v3.32: frame elements
+    svg.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('[data-ribh]'), g = !h && e.target.closest && !e.target.closest('.tagg') && e.target.closest('[data-rib]'); if (!h && !g) return; const pr = curP(), i = +(h ? h.dataset.ribh : g.dataset.rib), r = pr.ribs[i]; cfgPush(pr); rg = { i, r, size: !!h, p0: pt(e), r0: { ...r }, vb: svg.getAttribute('viewBox').split(' ').map(Number) }; svg.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    svg.addEventListener('pointermove', e => { if (!rg) return; e.stopImmediatePropagation(); const pr = curP(), q = pt(e), d = rg.r.dir === 'h' ? -(q.y - rg.p0.y) : q.x - rg.p0.x; if (rg.size) rg.r.w = rg.r0.w + d; else rg.r.p = rg.r0.p + d; S.ui.guides = ribSnap(pr, rg.r, rg.size, 8 / svg.getScreenCTM().a); ribClamp(pr, rg.r); configLive(pr, rg.vb, true); }, true);
+    svg.addEventListener('pointerup', e => { if (!rg) return; e.stopImmediatePropagation(); S.ui.guides = []; const pr = curP(), ch = rg.r.p !== rg.r0.p || rg.r.w !== rg.r0.w; rg = null; if (ch) { invalidateDesigns(pr); saveProject(pr); } render(); }, true); }
   { let tg = null; // a dimension tapped (arrows off): its field, not a drag of the opening below
     svg.addEventListener('pointerdown', e => { const nb = e.target.closest && e.target.closest('[data-nb]'); if (nb) { tg = { nb: nb.dataset.nb, x: e.clientX, y: e.clientY }; e.stopPropagation(); e.preventDefault(); return; }
       tg = !S.settings.cfgHandles && e.target.closest && e.target.closest('.tagg[data-fk]'); if (tg) { tg = { fk: tg.dataset.fk, x: e.clientX, y: e.clientY }; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -6499,7 +6572,7 @@ function bindConfigDrag() { if (curP() && (curP().outsourcedTo || curP().receive
     if (pz && tp.size === 2) { const [p1, p2] = [...tp.values()], f = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) / pz.d, m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], k = clamp(pz.k * f, 1, 8); zoomTo(k, pz.c[0] - (m[0] - pz.m[0]) * pz.s0 * pz.k / k, pz.c[1] - (m[1] - pz.m[1]) * pz.s0 * pz.k / k); return; }
     if (!d) return; const pr = curP(), hf = S.ui.hflip || {};
     if (!d.moved && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 5) return; if (!d.moved) cfgPush(pr); d.moved = true;
-    const dx = (e.clientX - d.cx) * d.s0, dy = -(e.clientY - d.cy) * d.s0, tol = 8 * d.s0, W = pr.wall.w, H = pr.wall.h;
+    const dx = (e.clientX - d.cx) * d.s0, dy = -(e.clientY - d.cy) * d.s0, tol = S.settings.cfgSnap === false ? -1 : 8 * d.s0, W = pr.wall.w, H = pr.wall.h;
     const others = pr.openings.filter((_, j) => j !== d.i), cx = [0, W, W / 2, ...others.flatMap(q => [q.x, q.x + q.w, q.x + q.w / 2])], cy = [0, H, ...others.flatMap(q => [q.y, q.y + q.h])];
     const guides = [];
     if (d.kind === 'ulmove' || d.kind === 'ulsize') { const u = pr.underlay, r = d.u0.h / d.u0.w; if (d.kind === 'ulmove') { u.x = d.u0.x + dx; u.y = d.u0.y + dy; } else { u.w = Math.max(200, d.u0.w + dx); u.h = u.w * r; } d.vb = configLive(pr, d.vb); return; }
@@ -6546,7 +6619,7 @@ const cfgKey = pr => pr.bld || pr.id;
 function cfgSnap(pr) {
   const f = pr.bld && (S.meta.bld || {})[pr.bld];
   if (f) return JSON.stringify({ bld: f, bldg: (S.meta.bldg || {})[f.bid] || null, projects: [...f.walls.map(w => S.projects[w.pid]), ...(f.loose || []).map(id => S.projects[id])].filter(Boolean) }, (k, v) => k.startsWith('_') ? undefined : v);
-  return JSON.stringify({ wall: pr.wall, openings: pr.openings || [], lintel: pr.lintel || null, fabrication: pr.fabrication || null, castMm: pr.castMm || null });
+  return JSON.stringify({ wall: pr.wall, openings: pr.openings || [], lintel: pr.lintel || null, fabrication: pr.fabrication || null, castMm: pr.castMm || null, ribs: pr.ribs || [] });
 }
 function cfgPush(pr, snap) {
   pr = pr || curP(); if (!pr) return; const key = cfgKey(pr), u = S.ui.cfgU && S.ui.cfgU.key === key ? S.ui.cfgU : (S.ui.cfgU = { key, st: [], t: 0 }), now = Date.now();
@@ -7030,6 +7103,7 @@ function wallDraw(pr, d, o = {}) {
   if (o.dots) s += `<path d="${wallPath(pr, y => H - y)}${holesPath(pr, y => H - y)}" fill="url(#dots2)" fill-rule="evenodd"/>`;
   if (o.hatchWall) s += `<path d="${wallPath(pr, y => H - y)}${holesPath(pr, y => H - y)}" fill="url(#hatch2)" fill-rule="evenodd"/>`;
   s += `<path d="${wallPath(pr, y => H - y, true)}" class="${o.thinWall ? 'wthin' : o.solidWall ? 'wsolid' : 'wdash'}" stroke-width="${fmt1(o.thinWall ? M / 500 : o.solidWall ? M / 260 : M / 380)}"/>`;
+  if (pr.fabrication === 'prefab' && !o.noFrame && stackBounds(pr)) s += `<path d="${boundsPath(pr, y => H - y)}" class="wframe" stroke-width="${fmt1(M / 450)}" stroke-dasharray="0 ${fmt1(M / 220)}"/>`; // v3.34: the frame (stacking boundary), finer and grey
   { const cls = `wop ${o.thinWall ? 'wthin' : o.solidWall ? '' : 'dash'}`, swo = fmt1(o.thinWall ? M / 500 : o.solidWall ? M / 260 : M / 380); s += `<path d="${holesPath(pr, y => H - y)}" class="${cls}" stroke-width="${swo}"/>`; }
   // v3.00: corner squares filled by the adjacent wall's stone ends (alternate courses)
   if (d && !o.noCorners) for (const z of d.corners || []) { const st = z.stone, nb = z.pi != null && bldOf(pr) ? ` data-a="nb-open" data-nb="${z.pi}" role="button"` : '';
@@ -7787,19 +7861,19 @@ function floorLiftNote(pr, st) {
 function frameSVG() {
   const L = (x, y, k, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" class="frk">${k}</text>`;
   return `<svg class="frsv" viewBox="0 -8 268 198" role="img" aria-label="${t('Frame')}"><defs><pattern id="frh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" class="frhl" stroke-width="1.1"/></pattern></defs>
-    <path d="M20 20H240V150H198V138H178V150H82V138H62V150H20ZM36 36V126H224V36ZM124 42V96H196V42ZM140 58H180V80H140Z" fill="url(#frh)" fill-rule="evenodd" class="frb"/>
+    <path d="M20 20H240V150H198V138H178V150H82V138H62V150H20ZM32 32V130H228V32ZM92 32V130H104V32ZM128 46V92H192V46ZM140 58H180V80H140Z" fill="url(#frh)" fill-rule="evenodd" class="frb"/>
     <path d="M20 20H240V150H198V138H178V150H82V138H62V150H20Z" class="fro"/><rect x="140" y="58" width="40" height="22" class="fro"/>
-    <path d="M36 36H224V126H36ZM124 42H196V96H124Z" class="frs" fill="none"/>
-    <path d="M32 28H228Q232 28 232 32V128Q232 132 228 132H32Q28 132 28 128V32Q28 28 32 28Z" class="frr"/><path d="M136 50H184Q188 50 188 54V84Q188 88 184 88H136Q132 88 132 84V54Q132 50 136 50Z" class="frr"/>
-    <path d="M44 58L68 46L96 54L102 80L78 98L46 92Z" class="frst"/><path d="M134 106L156 102L184 110L178 120L140 122Z" class="frst"/><path d="M104 102L116 98L124 114L108 120Z" class="frst"/><path d="M200 104L216 102L218 120L202 122Z" class="frst"/>
-    <path d="M20 13V7M36 13V7M20 10H36" class="frd"/>${L(28, 6, 'A')}
-    <path d="M247 126H253M247 150H253M250 126V150" class="frd"/>${L(258, 142, 'B', 'start')}
+    <path d="M32 32H92V130H32ZM104 32H228V130H104ZM128 46H192V92H128Z" class="frs" fill="none"/>
+    <path d="M30 26H230Q234 26 234 30V130Q234 134 230 134H30Q26 134 26 130V30Q26 26 30 26Z" class="frr"/><path d="M98 30V130M94 26Q98 26 98 30M102 26Q98 26 98 30M94 134Q98 134 98 130M102 134Q98 134 98 130" class="frr"/><path d="M138 52H182Q186 52 186 56V82Q186 86 182 86H138Q134 86 134 82V56Q134 52 138 52Z" class="frr"/>
+    <path d="M46 64L58 55L72 60L74 78L60 88L48 83Z" class="frst"/><path d="M140 104L156 101L172 106L169 114L143 116Z" class="frst"/><path d="M112 104L119 101L123 111L114 116Z" class="frst"/><path d="M204 104L214 103L215 116L205 117Z" class="frst"/><path d="M200 46L214 44L216 58L202 60Z" class="frst"/>
+    <path d="M20 13V7M32 13V7M20 10H32" class="frd"/>${L(26, 6, 'A')}<path d="M92 13V7M104 13V7M92 10H104" class="frd"/>${L(98, 6, 'H')}
+    <path d="M247 130H253M247 150H253M250 130V150" class="frd"/>${L(258, 144, 'B', 'start')}
     <path d="M62 155V163M82 155V163M62 159H82" class="frd"/>${L(72, 174, 'C')}
-    <path d="M90 138H96M90 150H96M93 138V150" class="frd"/>${L(101, 148, 'D', 'start')}
-    <path d="M160 28V12" class="frd"/>${L(160, 9, 'E')}
-    <path d="M122 132V176" class="frd"/>${L(126, 186, 'F', 'start')}
-    <path d="M20 150V172M28 132V172" class="frx"/><path d="M12 168H36M20 164V172M28 164V172" class="frd"/>${L(9, 180, 'G')}
-    <path d="M214 126V166" class="frd"/><text x="211" y="174" text-anchor="end" class="frt">${t('stacking boundary')}</text></svg>`;
+    <path d="M110 138H116M110 150H116M113 138V150" class="frd"/>${L(121, 148, 'D', 'start')}
+    <path d="M160 26V12" class="frd"/>${L(160, 9, 'E')}
+    <path d="M46 134V176" class="frd"/>${L(50, 186, 'F', 'start')}
+    <path d="M20 150V172M26 134V172" class="frx"/><path d="M12 168H34M20 164V172M26 164V172" class="frd"/>${L(9, 180, 'G')}
+    <path d="M214 130V166" class="frd"/><text x="211" y="174" text-anchor="end" class="frt">${t('stacking boundary')}</text></svg>`;
 }
 function pfNote(pr, what) {
   const f = pfOf(pr), own = k => (pr.pf || {})[k] != null && pr.pf[k] !== S.settings[k], cu = what === 'rebar' ? own('rebarDiaMm') || own('rebarCoverMm') : own('notchWMm') || own('notchHMm');
@@ -7813,6 +7887,7 @@ function pfEditModal(pr, info) {
   modal(`<h3 class="modal-h">${info ? t('FRAME') : `${t('PREFAB PANEL')} · ${esc(nmL(pr.name))}`}</h3>
     ${info ? `<p class="modal-text small">${t('The frame is the band of concrete between the edges of the panel (and of its openings) and the rubble pieces. It holds the peripheral reinforcement and sets the stacking boundary: the panel and its openings offset by the frame.')}</p>` : ''}${frameSVG()}
     <div class="pfrows">${row('frameMm', 'A', 'Frame (sides, top, openings)', !cfg)}${row('frameBotMm', 'B', 'Bottom frame', !cfg)}${row('notchWMm', 'C', 'Lifting blockout width')}${row('notchHMm', 'D', 'Lifting blockout height')}${row('rebarDiaMm', 'E', 'Rebar diameter (sides, top, openings)', false, true)}${row('rebarDiaBotMm', 'F', 'Bottom rebar diameter', false, true)}${row('rebarCoverMm', 'G', 'Average rebar cover', false, false, 'cover')}</div>
+    ${cfg && !ro ? `<button class="btn sec wide ribadd" data-a="rib-add"><b class="pfk">H</b>${icon('plus')} ${t('ADD A FRAME ELEMENT')}</button><p class="muted small">${t('A concrete rib across the panel, splitting it into fields. A straight bar runs along it, joining the peripheral bars. Move and size it on the drawing or in its fields, like an opening.')}</p>` : ''}
     <p class="muted small">${t(cfg ? 'Changing the frame or the blockouts regenerates the designs.' : 'Taller lifting blockouts may put stones of the chosen design in conflict.')}</p>
     <p class="lintnote small">⚠ ${t('Default values: have the reinforcement, the cover, the lifting blockouts and the frame checked by a certified engineer.')}</p>
     ${ro ? `<div class="btnrow"><button class="btn" data-a="modal-close">${t('OK')}</button></div>` : `<div class="btnrow"><button class="btn sec" data-a="modal-close">${t('CANCEL')}</button><button class="btn" data-a="pf-save">${t('APPLY')}</button></div>`}`, { focus: false });
@@ -8156,7 +8231,8 @@ function stepView(pr) {
       o.state = () => 'hide'; o.solidWall = true; o.blockouts = true; o.padB = M * 0.07; const pf0 = pfOf(pr), cv = pf0.rebarCoverMm + 10;
       const bot = pr.fabrication === 'prefab' ? (pf0.notchHMm || 30) + 10 + 10 : cv; // straight bottom bar above the notches (1 cm cover over the notch)
       o.thinWall = true;
-      let ex = `<path d="${roundedPath(wallOutline(pr, cv, { bottomInset: bot, skipNotches: true }), REBAR_BEND, y => H - y)}" class="rebar" stroke-width="${fmt1(M / 220)}"/>`;
+      let ex = rebarOuter(pr, cv, bot).map(P => `<path d="${roundedPath(P, REBAR_BEND, y => H - y)}" class="rebar" stroke-width="${fmt1(M / 220)}"/>`).join('');
+      for (const P of ribBars(pr, cv, bot)) ex += `<path d="M${P.map(([x, y]) => `${fmt1(x)} ${fmt1(H - y)}`).join('L')}" class="rebar" stroke-width="${fmt1(M / 220)}"/>`;
       for (const l of holeLoops(pr, cv)) ex += `<path d="${roundedPath(l.slice().reverse(), 50, y => H - y)}" class="rebar" stroke-width="${fmt1(M / 220)}"/>`; // one bar around each group of touching openings
       // concrete cover on each side, called out outside the wall
       const fz = M / 34, nf = v => (Math.round(v * 10) / 10).toString(), cvl = `${nf(pf0.rebarCoverMm / 10)} cm`, cvb = `${nf((bot - 10) / 10)} cm`;
@@ -8241,7 +8317,7 @@ async function reportPDF0(pr) {
   [t('Wall'), `${cm(pr.wall.w)} × ${cm(pr.wall.h)} cm, ${t('thickness')} ${cm(m.thickness)} cm`],
    ...(bldOf(pr) ? [[t('Building'), `${bldOf(pr).name} · ${(bldOf(pr).walls[pr.bldIdx] || {}).name || ''}: ${t('outside length')} ${cm((bldOf(pr).walls[pr.bldIdx] || {}).len || 0)} cm, ${t('cumulative length')} ${cm(pr.wall.w)} cm`]] : []), [t('Net area'), `${fmt2(m2(netArea(pr)))} m²`],
   [t('Openings'), (pr.openings || []).length ? pr.openings.map((o, i) => `#${i + 1}: ${cm(o.w)} × ${cm(o.h)} cm (${t('w × h')}), ${t('at (x, y) =')} (${cm(o.x)}, ${cm(o.y)}) cm`).join('\n') : '—'],
-  ...(pr.fabrication === 'prefab' ? [[t('Lifting notches'), Constr.notches(pr).map(n => `${cm(n.w)} × ${cm(n.h)} cm ${t('at (x, y) =')} (${cm(n.x)}, 0) cm`).join('\n')]] : [])];
+  ...(pr.fabrication === 'prefab' ? [[t('Lifting notches'), Constr.notches(pr).map(n => `${cm(n.w)} × ${cm(n.h)} cm ${t('at (x, y) =')} (${cm(n.x)}, 0) cm`).join('\n')]] : []), ...(ribsOf(pr).length ? [[t('Frame elements'), ribsOf(pr).map((r, i) => `R${i + 1}: ${t(r.dir === 'h' ? 'horizontal' : 'vertical')}, ${cmh(r.w)} cm ${t(r.dir === 'h' ? 'at y =' : 'at x =')} ${cmh(r.p)} cm`).join('\n')]] : [])];
   for (const [k, v] of info) { doc.setFontSize(9); const kl = doc.splitTextToSize(String(k), 52); txt(kl, L, y, { c: 90 }); doc.setFontSize(9); const lines = String(v).split('\n').flatMap(l2 => doc.splitTextToSize(l2, 120)); txt(lines, 70, y); y += 4.2 * Math.max(lines.length, kl.length) + 0.8; }
   y += 3;
   // drawing
@@ -8374,7 +8450,19 @@ async function reportPDF0(pr) {
 // v3.12: report of a floor of connected in situ walls: the unfolded elevation, then one page per wall (drawing, lifts) and its photos
 // the peripheral bars of a prefab panel (outer loop above the blockouts, one around each opening group), in wall coordinates
 function rebarLoops(pr) { if (pr.fabrication !== 'prefab') return []; const f = pfOf(pr), cv = f.rebarCoverMm + 10, bot = (f.notchHMm || 30) + 20;
-  return [{ P: wallOutline(pr, cv, { bottomInset: bot, skipNotches: true }), dia: f.rebarDiaMm }, ...holeLoops(pr, cv).map(P => ({ P, dia: f.rebarDiaMm }))]; }
+  return [...rebarOuter(pr, cv, bot).map(P => ({ P, dia: f.rebarDiaMm })), ...holeLoops(pr, cv).map(P => ({ P, dia: f.rebarDiaMm })), ...ribBars(pr, cv, bot).map(P => ({ P, dia: f.rebarDiaMm, open: true }))]; }
+// the outer bars: one continuous loop around the panel (v3.33: also with frame elements)
+function rebarOuter(pr, cv, bot) { return [wallOutline(pr, cv, { bottomInset: bot, skipNotches: true })]; }
+// v3.33: each frame element: a straight bar along its centre, from the bottom bar to the top bar (or side to side)
+function ribBars(pr, cv, bot) { const R = REBAR_BEND, arc = (cx, cy, a0, a1) => Array.from({ length: 9 }, (_, k) => { const a = (a0 + (a1 - a0) * k / 8) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; }), out = [];
+  for (const r of ribsOf(pr)) { const c = r.p + r.w / 2, v = r.dir !== 'h';
+    // the bar runs from the peripheral bar to the opposite one, interrupted by the openings (their bars at the cover)
+    let iv = [v ? [bot, pr.wall.h - cv] : [cv, pr.wall.w - cv]];
+    for (const o of pr.openings || []) { const a = v ? o.x - cv : o.y - cv, b = v ? o.x + o.w + cv : o.y + o.h + cv; if (c <= a || c >= b) continue; const u0 = v ? o.y - cv : o.x - cv, u1 = v ? o.y + o.h + cv : o.x + o.w + cv; iv = iv.flatMap(([p, q]) => u1 <= p || u0 >= q ? [[p, q]] : [[p, u0], [u1, q]].filter(([m, n]) => n - m > 2 * R)); }
+    for (const [p, q] of iv) { // straight between the fillets; each end turns into the bar it meets with two fillets
+      if (v) out.push([[c, p + R], [c, q - R]], arc(c - R, q - R, 90, 0), arc(c + R, q - R, 90, 180), arc(c - R, p + R, 270, 360), arc(c + R, p + R, 270, 180));
+      else out.push([[p + R, c], [q - R, c]], arc(p + R, c + R, 180, 270), arc(p + R, c - R, 180, 90), arc(q - R, c + R, 0, -90), arc(q - R, c - R, 0, 90)); } }
+  return out; }
 // v3.25: QR code of go.epfl.ch/muro (25 × 25 modules), drawn as squares
 const MURO_QR = '1111111001111010001111111100000101000100010100000110111010101110000010111011011101010111110101011101101110100011110010101110110000010011111100010000011111111010101010101111111000000001101101110000000010000010101101100110011101100110110100111100111110001100101010101101011101111110100100110101101010010110011110001000111100001110100001000001110010001010110110000110110101110111011000110010001000101101100011110011011111111010000000000101010101000100001111111001110010101010001100000100100100110001001010111010011011111111101111011101001100110111000011101110100011111100000110110000010010100111111100011111111011001110101001001';
 // the QR at the right edge of a header (top at y), its title and the address right-aligned beside it
@@ -8399,9 +8487,9 @@ function filletPts(P, r) { const n = P.length, out = [];
     for (let j = 0; j <= 6; j++) { const u = j / 6, v = 1 - u; out.push([v * v * p0[0] + 2 * v * u * b[0] + u * u * p1[0], v * v * p0[1] + 2 * v * u * b[1] + u * u * p1[1]]); } }
   return out; }
 function pdfRebar(doc, pr, X, Y) { const L = rebarLoops(pr); if (!L.length) return; doc.setDrawColor(0); doc.setLineDashPattern([], 0);
-  for (const r of L) { doc.setLineWidth(0.45); const P = filletPts(r.P, REBAR_BEND).map(([x, y]) => [X(x), Y(y)]); doc.lines(P.slice(1).map((q, i) => [q[0] - P[i][0], q[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'S', true); }
+  for (const r of L) { doc.setLineWidth(0.45); if (r.open) { const P = r.P.map(([x, y]) => [X(x), Y(y)]); doc.lines(P.slice(1).map((q, i) => [q[0] - P[i][0], q[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'S', false); continue; } const P = filletPts(r.P, REBAR_BEND).map(([x, y]) => [X(x), Y(y)]); doc.lines(P.slice(1).map((q, i) => [q[0] - P[i][0], q[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'S', true); }
   // the frame: the stacking boundary (dashed) and its two widths
-  const B = boundaryLoops(pr); if (B) { doc.setLineWidth(0.2); doc.setLineDashPattern([1, 0.8], 0); for (const P0 of [B.outer, ...B.holes]) { const P = P0.map(([x, y]) => [X(x), Y(y)]); doc.lines(P.slice(1).map((q, i) => [q[0] - P[i][0], q[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'S', true); } doc.setLineDashPattern([], 0);
+  const B = boundaryLoops(pr); if (B) { doc.setLineWidth(0.2); doc.setLineDashPattern([1, 0.8], 0); for (const P0 of [...(B.outers || [B.outer]), ...B.holes]) { const P = P0.map(([x, y]) => [X(x), Y(y)]); doc.lines(P.slice(1).map((q, i) => [q[0] - P[i][0], q[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'S', true); } doc.setLineDashPattern([], 0);
     const f = pfOf(pr), Bb = stackBounds(pr), xr = X(pr.wall.w) + 4, tk = 0.8, dimF = (x0, y0, x1, y1, lab, vert) => { doc.setLineWidth(0.18); doc.line(x0, y0, x1, y1); if (vert) { doc.line(x0 - tk, y0, x0 + tk, y0); doc.line(x1 - tk, y1, x1 + tk, y1); } else { doc.line(x0, y0 - tk, x0, y0 + tk); doc.line(x1, y1 - tk, x1, y1 + tk); } doc.setFont('JBM', 'bold'); doc.setFontSize(6.5); doc.setTextColor(0); if (vert) doc.text(lab, x0 + 1.5, (y0 + y1) / 2 + 0.8); else doc.text(lab, x1 + 1.2, y0 + 0.8); };
     doc.setDrawColor(0); dimF(xr, Y(pr.wall.h), xr, Y(pr.wall.h - Bb.infl), 'A', true); dimF(xr, Y(Bb.y0), xr, Y(0), 'B', true); }
   doc.setDrawColor(0); }
@@ -8538,7 +8626,7 @@ async function importShared(d) { // new ids where they already exist here (e.g. 
     S.projects[p.id] = p; saveProject(p); }
   render(); return Object.values(prmap);
 }
-var CFG_ACTIONS0; const CFG_ACTIONS = ['bld-add', 'bld-conn', 'bld-del', 'bld-del-i', 'bld-del-sel', 'bld-dup', 'bld-len', 'bld-lenr', 'bld-thk', 'bld-top', 'bld-turn', 'cast-num', 'fab-pick', 'lintel-num', 'lintel-tog', 'op-add', 'op-align', 'op-align-do', 'op-del', 'op-del-sel', 'op-dup', 'op-dup-sel', 'op-num', 'op-sel-clear', 'wall-num', 'wall-range', 'wall-swap', 'pf-num', 'cfg-flipt', 'ul-pick', 'wall-flip'];
+var CFG_ACTIONS0; const CFG_ACTIONS = ['bld-add', 'bld-conn', 'bld-del', 'bld-del-i', 'bld-del-sel', 'bld-dup', 'bld-len', 'bld-lenr', 'bld-thk', 'bld-top', 'bld-turn', 'cast-num', 'fab-pick', 'lintel-num', 'lintel-tog', 'op-add', 'op-align', 'op-align-do', 'op-del', 'op-del-sel', 'op-dup', 'op-dup-sel', 'op-num', 'op-sel-clear', 'wall-num', 'wall-range', 'wall-swap', 'pf-num', 'rib-add', 'rib-del', 'rib-dup', 'rib-dir', 'rib-num', 'cfg-flipt', 'ul-pick', 'wall-flip'];
 const isRO = pr => !!pr && (pr.status === 'done' || !!pr.outsourcedTo);
 const RO_OK = new Set(['take-back', 'fl-constr', 'design-next', 'stage', 'stage-go', 'preview', 'preview-back', 'close-project', 'project-menu', 'modal-close', 'modal-close-back', 'report', 'fz', 'floor-view', 'fl-wall', 'joints', 'cnext', 'cprev', 'found', 'cpreview', 'cstart', 'photo-idx', 'coords', 'lift-legend', 'go-home', 'tab', 'wall-share', 'wpreview', 'open-project']);
 // the receiver adjusts the design by hand and builds; the wall itself (size, openings, stock, generated options) stays as sent
@@ -8945,7 +9033,7 @@ const A = {
       S.meta.bld[o.bld.id] = o.bld; if (o.bldg) S.meta.bldg[o.bldg.id] = o.bldg; for (const p of o.projects) { S.projects[p.id] = p; DB.put('projects', p); }
       saveMeta(); S.ui.planVB = {}; S.ui.bldSel = null; if (!S.projects[S.ui.pid]) S.ui.pid = o.bld.walls[0].pid; S.ui.opSel = []; render(); return;
     }
-    pr.wall = { ...o.wall }; pr.openings = o.openings; if (o.lintel) pr.lintel = o.lintel; else delete pr.lintel; if (o.fabrication) pr.fabrication = o.fabrication; if (o.castMm) pr.castMm = o.castMm; else delete pr.castMm;
+    pr.wall = { ...o.wall }; pr.openings = o.openings; pr.ribs = o.ribs || []; if (o.lintel) pr.lintel = o.lintel; else delete pr.lintel; if (o.fabrication) pr.fabrication = o.fabrication; if (o.castMm) pr.castMm = o.castMm; else delete pr.castMm;
     S.ui.opSel = []; invalidateDesigns(pr); saveProject(pr); render(); },
   'fl-jump': el => { const q = S.projects[el.dataset.id]; if (!q) return; openProject(q.id);
     if (q.status !== 'done' && activeDesign(q)) { if (!q.constr.started) { q.constr.params = constrParams(q); q.constr.started = true; q.constr.startedAt = q.constr.startedAt || Date.now(); }
@@ -8960,6 +9048,11 @@ const A = {
   'new-manual-floor': () => { const pr = curP(), b = bldOf(pr), ws = floorSet(pr); if (!ws) return; const fid = uid(), no = (b.fopts || []).reduce((m, f) => Math.max(m, f.no || 0), 0) + 1;
     for (const q of ws) { const d = { id: uid(), created: Date.now(), placements: [], manual: true, fopt: fid, no, crn: bldCorners(q) }; (q.designs = q.designs || []).push(d); q.designId = d.id; q.constr = { started: false, step: 0, params: q.constr && q.constr.params }; saveProject(q); }
     (b.fopts = b.fopts || []).push({ id: fid, no, manual: true, tops: null, created: Date.now() }); saveMeta(); if (S.ui._fc) S.ui._fc.m.clear(); S.ui.fz = 0; S.ui.sub = 'edit'; S.ui.edit = { sel: null, undo: [] }; render(); },
+  'rib-add': () => { const pr = curP(); pr.ribs = pr.ribs || []; const w = 150; pr.ribs.push({ id: uid(), dir: 'v', w, p: Math.round((pr.wall.w - w) / 20) * 10 }); invalidateDesigns(pr); saveProject(pr); closeModal(); render(); },
+  'rib-fold': () => { S.ui.ribFold = !S.ui.ribFold; render(); },
+  'rib-dup': el => { const pr = curP(), r = pr.ribs[+el.dataset.i]; if (!r) return; const L = r.dir === 'h' ? pr.wall.h : pr.wall.w, n = { ...r, id: uid(), p: r.p + r.w + 300 > L ? Math.max(0, r.p - r.w - 300) : r.p + r.w + 300 }; ribClamp(pr, n); pr.ribs.splice(+el.dataset.i + 1, 0, n); invalidateDesigns(pr); saveProject(pr); render(); },
+  'rib-del': el => { const pr = curP(); pr.ribs.splice(+el.dataset.i, 1); invalidateDesigns(pr); saveProject(pr); render(); },
+  'rib-dir': el => { const pr = curP(), r = pr.ribs[+el.dataset.i]; if (!r || r.dir === el.dataset.v) return; r.dir = el.dataset.v; r.p = Math.round(((r.dir === 'h' ? pr.wall.h : pr.wall.w) - r.w) / 20) * 10; ribClamp(pr, r); invalidateDesigns(pr); saveProject(pr); render(); },
   'pf-lift': el => { const pr = curP(); pr.constr = pr.constr || {}; pr.constr.params = { ...constrParams(pr), lifting: el.dataset.v }; S.ui.cb = null; saveProject(pr); const m = $('#modal'); if (m.classList.contains('open') && m.querySelector('[data-a=pf-lift]')) { m.querySelectorAll('[data-a=pf-lift]').forEach(b => b.classList.toggle('on', b.dataset.v === el.dataset.v)); } render(); },
   'pf-tip': (el, e) => { if (e) e.stopPropagation(); const b = el.closest('.set-row'), old = b && b.querySelector('.pftip'); if (old) return old.remove(); b.insertAdjacentHTML('beforeend', `<p class="pftip small muted">${t('Not valid above the lifting blockouts: there the bottom bar runs straight above them.')}</p>`); },
   'pf-edit': (el, e) => { if (e) e.stopPropagation(); pfEditModal(curP()); },
@@ -8974,6 +9067,7 @@ const A = {
   'fl-constr': () => { const pr = curP(), fc = floorCtx(pr), lay = fc && unrolledLayout(pr, fc.fid || fc.fid0), it = lay && lay.items[S.ui.fz != null ? S.ui.fz : -1]; if (it && it.q !== pr) openProject(it.q.id); A['design-next'](); },
   'nb-open': (el, e) => { if (e) e.stopPropagation(); nbOpen(+el.dataset.nb); },
   'cfg-flipt': () => { const b = bldOf(curP()); if (!b) return; cfgPush(curP()); b.flipT = !b.flipT; for (const f of bldFloors(b)) { f.flipT = b.flipT; bldSync(f); } saveMeta(); S.ui.planVB = {}; render(); toast(t('Thickness drawn on the other side of the lines')); },
+  'cfg-snap': () => { S.settings.cfgSnap = S.settings.cfgSnap === false; saveSettings(); render(); toast(t(S.settings.cfgSnap ? 'Snapping on' : 'Snapping off')); },
   'cfg-arrows': () => { S.settings.cfgHandles = !S.settings.cfgHandles; saveSettings(); render(); },
   'edit-back': () => A['edit-done'](), // v2.00: back to the preview of this design, not the list of options
   'edit-done': () => { S.ui.sub = 'preview'; S.ui.prog = 1; const pr = curP(); pr.constr = { started: false, step: 0, params: pr.constr && pr.constr.params }; saveProject(pr); { const d = activeDesign(pr), ws = d && d.fopt ? floorSet(pr) : null; if (ws) { linkThroughStones(bldOf(pr), ws, d.fopt); for (const q of ws) { for (const x of q.designs || []) if (x.fopt === d.fopt) delete x._m; saveProject(q); } S.ui._fl = null; } } render(); },
@@ -9267,6 +9361,7 @@ const CHANGE = {
   'ul-size': el => { const pr = curP(), u = pr.underlay, r = u.h / u.w, w = Math.max(200, parseFloat(el.value) * 10); if (!(w > 0)) return; u.w = w; u.h = w * r; saveProject(pr); render(); },
 
   'mk-set': el => { const v = parseFloat(el.value), k = el.dataset.k; if (v > 10) { S.settings.markerMm = { ...(S.settings.markerMm || {}), [k]: v }; applyMarkerSizes(); saveSettings(); } if (S.ui.ov && S.ui.ov.step === 'msize') renderOv(); },
+  'rib-num': el => { const pr = curP(), r = (pr.ribs || [])[+el.dataset.i], v = parseFloat(String(el.value).replace(',', '.')); if (!r || !(v >= 0)) return; r[el.dataset.k] = Math.round(v * 2) * 5; ribClamp(pr, r); invalidateDesigns(pr); saveProject(pr); render(); },
   'pf-num': el => { const pr = curP(), v = parseFloat(el.value); if (!(v > 0)) return; const mm = Math.round(v * 10); if (pfOf(pr).frameMm === mm) return; pr.pf = { ...(pr.pf || {}), [el.dataset.k]: mm }; if (mm === S.settings[el.dataset.k]) delete pr.pf[el.dataset.k]; invalidateDesigns(pr); saveProject(pr); render(); },
   'cast-num': el => { const pr = curP(), v = parseFloat(el.value); if (v > 0) { pr.castMm = Math.round(v * 10); for (const d of pr.designs || []) { delete d._m; } if (pr.constr && pr.constr.params) pr.constr.params.castMm = pr.castMm; saveProject(pr); } render(); },
   'scan-loc': el => {
@@ -9329,7 +9424,7 @@ const CHANGE = {
 };
 
 // v2.04: every change of the wall configuration first records the state, for UNDO
-for (const M of [A, INPUT, CHANGE]) for (const k of CFG_ACTIONS0 = ["bld-add", "bld-conn", "bld-del", "bld-del-i", "bld-del-sel", "bld-dup", "bld-len", "bld-lenr", "bld-thk", "bld-top", "bld-turn", "cast-num", "fab-pick", "lintel-num", "lintel-tog", "op-add", "op-align", "op-align-do", "op-del", "op-del-sel", "op-dup", "op-dup-sel", "op-num", "op-sel-clear", "wall-num", "wall-range", "wall-swap"]) if (M[k]) { const f = M[k]; M[k] = (...a) => { if (S.ui.view === 'project' && S.ui.stage === 'config' && curP() && curP().status !== 'done') cfgPush(curP()); return f(...a); }; }
+for (const M of [A, INPUT, CHANGE]) for (const k of CFG_ACTIONS0 = ["bld-add", "bld-conn", "bld-del", "bld-del-i", "bld-del-sel", "bld-dup", "bld-len", "bld-lenr", "bld-thk", "bld-top", "bld-turn", "cast-num", "fab-pick", "lintel-num", "lintel-tog", "op-add", "op-align", "op-align-do", "op-del", "op-del-sel", "op-dup", "op-dup-sel", "op-num", "op-sel-clear", "wall-num", "wall-range", "wall-swap", "rib-add", "rib-del", "rib-dup", "rib-dir", "rib-num", "pf-num"]) if (M[k]) { const f = M[k]; M[k] = (...a) => { if (S.ui.view === 'project' && S.ui.stage === 'config' && curP() && curP().status !== 'done') cfgPush(curP()); return f(...a); }; }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return;
